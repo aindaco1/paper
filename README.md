@@ -74,6 +74,49 @@ The exact Platform gitlink includes the desktop support package and separately l
 
 The Codex Run action calls that same script. `--build-only` stages `dist/Paper.app`; `--logs` streams logs after launch. The script creates an arm64 release binary and an ad-hoc development signature unless `PAPER_SIGNING_IDENTITY` names an installed Developer ID identity. App Intents metadata is extracted into the bundle before signing. Signed updates use the shared Platform Sparkle adapter. Checks run quietly at launch and periodically when enabled; installation requires your action. Use **Check for Updates…** or turn automatic checks off in settings.
 
+### Siri development preview
+
+Paper still runs on macOS 13. Only a development preview compiled for Apple
+silicon with the 27.3 SDK or later promotes the five original actions and
+adds two new tools. All seven require macOS 27.3 for Siri tool use. Keep the ordinary build for saved
+Shortcuts and distribution while Siri recognition is under test.
+
+```sh
+PAPER_TEST_SUITE="$(uuidgen)" swift test -Xswiftc -DSIRI_PREVIEW --filter PaperIntentTests
+./script/build_and_run.sh --siri-preview
+PAPER_TEST_SUITE="$(uuidgen)" ./script/build_and_run.sh --verify
+```
+
+These commands use temporary app bundles and print their paths. The preview
+is for metadata comparison. The standard verification launches a separate
+process with disposable preferences. From a Platform checkout that includes
+the verifier, compare the two outputs in standard then preview order.
+
+```sh
+node scripts/check-siri-preview.mjs "$STANDARD_APP" "$PREVIEW_APP" TogglePaperIntent SetPaperEnabledIntent SnoozePaperIntent SelectPaperTextureIntent ApplyPaperLookIntent --add CleanPaperImageIntent ClearPaperProjectorIntent
+```
+
+Try “Show a clean image for five seconds in Paper.” A timed snooze lets
+the current settings take effect when it ends. An existing snooze wins.
+“Clear the external display in Paper” requires one built-in display and
+one separate external display. It adds a persistent exclusion for the
+external screen. Re-enable it in display settings. Manual off, a disabled
+laptop screen, mirroring or an ambiguous display set blocks the change.
+
+For live testing, set `DEVELOPMENT_TEAM` locally and point
+`PAPER_PREVIEW_PLATFORM` to the Platform checkout with the development
+configuration. Install XcodeGen and use Xcode 27.3 or later on a registered
+Apple silicon Mac. The test project uses a different bundle ID and the app’s
+pinned packages. Run `./script/test_siri_preview.sh --build` to compile both
+tests and verify the embedded development profiles. Use `--intents` for the
+out-of-process snooze check, or `--siri` to also run the spoken-request
+scenario through Siri Evaluations. Both require local UI automation approval.
+Use a dedicated test Mac with synthetic data for Siri because calls execute
+real actions. Rebuild without preview flags to roll back. No settings
+migration is required.
+
+### Packaging
+
 From a committed Git checkout, `./script/package.sh` builds the local DMG and source ZIP in `outputs/`. The source ZIP includes the pinned Platform source tree; pin validation itself needs Git metadata. An example import is in `docs/examples/soft-linen.decklepaper.json`.
 
 `./script/package.sh --notarize` uses the installed Developer ID identity, reads the API key and issuer from iCloud Drive's **Apple Auth**, signs/notarizes/staples the app and DMG, and verifies Gatekeeper acceptance. Set `DUSTWAVE_APPLE_AUTH_DIR` to override the credential directory or `PAPER_SIGNING_IDENTITY` if more than one identity is installed. Credentials remain outside the repository and artifacts. Notarization receipts retain submission IDs for retry; no public upload or release is performed.

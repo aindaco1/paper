@@ -35,6 +35,6 @@ jobs:
       - name: Swift tests
         run: |
           swift test --package-path shared/dust-wave-platform/desktop
-          swift test
+          PAPER_TEST_SUITE="$(uuidgen)" swift test
       - name: Package structure
         run: ./script/build_and_run.sh --build-only

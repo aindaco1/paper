@@ -322,6 +322,27 @@ final class PaperState: ObservableObject {
         do { try saveCollection(PaperCollection(papers: customPapers, library: updated)) }
         catch { showError("Could not save your library", error) }
     }
+    #if SIRI_PREVIEW && os(macOS) && arch(arm64) && compiler(>=6.4) && canImport(AppIntents, _version: 301.2.12.2)
+    @available(macOS 27.3, *)
+    func showCleanImage(at date: Date = Date()) -> Bool {
+        guard settings.enabled, !comparing, (settings.snoozeUntil ?? .distantPast) <= date else { return false }
+        applySnooze(until: date.addingTimeInterval(5), now: date)
+        scheduleBoundary()
+        return true
+    }
+
+    @available(macOS 27.3, *)
+    func clearExternalScreen(_ screens: [(id: String, builtIn: Bool)]) -> Bool {
+        guard settings.enabled, screens.count == 2,
+              let laptop = screens.first(where: { $0.builtIn }),
+              let external = screens.first(where: { !$0.builtIn }), laptop.id != external.id,
+              !settings.disabledDisplays.contains(laptop.id),
+              Set(displayChoices.map(\.id)) == Set([laptop.id, external.id]) else { return false }
+        settings.disabledDisplays.insert(external.id)
+        return true
+    }
+    #endif
+
     func snooze(minutes: Double, at date: Date = Date()) {
         applySnooze(until: SnoozeOption.deadline(minutes: minutes, after: date), now: date)
     }
