@@ -2,7 +2,9 @@
 
 A small, free, open-source paper-texture overlay for Apple Silicon Macs running macOS 13 or later.
 
-[Download Paper 1.0.3](https://github.com/aindaco1/paper/releases/tag/v1.0.3). Open the DMG and drag Paper to Applications. Existing updater-enabled installations can use **Check for Updates…**. Settings and the local library are preserved. See the [release notes](docs/releases/1.0.3.md) and [validation limits](docs/roadmap.md#validation-still-requiring-physical-conditions).
+[Download Paper 1.0.4](https://github.com/aindaco1/paper/releases/tag/v1.0.4). Open the DMG and drag Paper to Applications. Existing installations with the updater can use **Check for Updates…**. Settings and your local library are preserved. See the [release notes](docs/releases/1.0.4.md) and [validation limits](docs/roadmap.md#validation-still-requiring-physical-conditions).
+
+Start with the [user guide](docs/user-guide.md) for everyday controls and troubleshooting. See [recipes and backups](docs/recipes.md) to import a texture or move your collection, and [architecture](docs/architecture.md) to explore the code.
 
 Paper includes all 26 textures in the pinned Deckle catalog, favorites, saved looks, intensity and grain controls, menu-bar snooze, per-display intensity, selected-app rules and exclusions, fixed-time or solar schedules, automatic day/night looks, library backup, native Shortcuts actions, battery/Low Power Mode pause, and Deckle-compatible JSON imports. The default toggle shortcut is **Shift–Option–Command–P**, editable in Settings. Launch at login is optional.
 
@@ -63,7 +65,7 @@ swift test
 ./script/build_and_run.sh --verify
 ```
 
-In a Git checkout, also initialize and validate the Platform pin with Node 20.9+:
+In a Git checkout, also initialize and validate the Platform pin with Node 24:
 
 ```sh
 git submodule update --init
@@ -85,5 +87,3 @@ The renderer and recipe model are pinned, attributed Deckle sources. Record supp
 The application is MIT-licensed. The separate native display test tooling is GPL-3.0, retaining OwlSwitch's license. This is an independent app, not a Paperman or Deckle release.
 
 For contribution and release steps, see [CONTRIBUTING](CONTRIBUTING.md), [release workflow](docs/releasing.md), and [roadmap](docs/roadmap.md). Versions through 0.3.0 need one manual installation of an updater-enabled build.
-
-Public guides: [using Paper](docs/user-guide.md), [architecture](docs/architecture.md), and [recipes](docs/recipes.md).
