@@ -65,8 +65,8 @@ python3 Tests/native_display/mission_control.py --app dist/Paper.app --evidence 
 ```
 
 Quit the ordinary Paper instance and close Mission Control first. The suite opens
-the actual Mission Control overview, confirms Dock's accessibility group is present,
-and checks that Paper has no on-screen overlays. It exits the overview and checks
+Mission Control and confirms the Dock or WindowManager overview group through
+Accessibility. It checks that Paper has no on-screen overlays, exits and checks
 restored geometry, intensity and window level. Focus must match a Paper-off
 baseline through the same transition, including macOS's own focus restoration. Eleven
 checks cover repeated entry/exit, manual off and display exclusions, using isolated

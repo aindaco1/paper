@@ -10,7 +10,7 @@ import tempfile
 import time
 
 from regression import ROOT, NativeTools, PaperCase, overlay_failures, settings, serial_desktop
-from mission_control import foreground_fixture
+from mission_control import build_dock_probe, foreground_fixture
 from support import ready
 
 
@@ -41,9 +41,7 @@ def run(app, evidence):
         with serial_desktop(), tempfile.TemporaryDirectory(prefix='dock-interactions-', dir=ROOT/'dist') as folder:
             root = pathlib.Path(folder)
             tools = NativeTools(root, window=True)
-            probe = root/'DockInteractionProbe'
-            subprocess.run(['swiftc', str(ROOT/'Tests/native_display/DockInteractionProbe.swift'),
-                            '-o', str(probe)], check=True, timeout=60)
+            probe = build_dock_probe(root)
             screens = tools.screens()
             with foreground_fixture(tools, root) as front:
                 for label, preferences, expected in [

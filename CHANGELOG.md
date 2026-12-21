@@ -3,6 +3,7 @@
 ## [1.0.4](docs/releases/1.0.4.md) - 2026-12-21
 
 - Add guides to [using Paper](docs/user-guide.md), [recipes and library backups](docs/recipes.md), and [the app architecture](docs/architecture.md).
+- Update the native tests to recognize Mission Control on macOS 27.3.
 - Update validation and packaging tools to Dust Wave Platform 0.72.0 and pin CI to Node 24.22.1. Paper's overlay, settings, library format and updater behavior are unchanged.
 
 ## 1.0.3 - 2026-09-25

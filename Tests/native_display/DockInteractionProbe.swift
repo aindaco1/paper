@@ -30,14 +30,34 @@ func key(_ code: CGKeyCode, _ down: Bool, _ flags: CGEventFlags) {
 }
 func main() {
     guard AXIsProcessTrusted() else { fail("Existing Accessibility permission is required") }
-    guard let mode = CommandLine.arguments.dropFirst().first, ["dock", "switcher"].contains(mode),
+    guard let mode = CommandLine.arguments.dropFirst().first, ["dock", "switcher", "overview"].contains(mode),
           let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else {
-        fail("Usage: DockInteractionProbe dock|switcher; Dock must be running")
+        fail("Usage: DockInteractionProbe dock|switcher|overview; Dock must be running")
     }
     let application = AXUIElementCreateApplication(dock.processIdentifier)
     AXUIElementSetMessagingTimeout(application, 1)
-    func children() -> [AXUIElement] { attribute(application, kAXChildrenAttribute as CFString) as? [AXUIElement] ?? [] }
-    func lists() -> [AXUIElement] { children().filter { attribute($0, kAXRoleAttribute as CFString) as? String == "AXList" } }
+    func children(_ owner: AXUIElement) -> [AXUIElement] {
+        attribute(owner, kAXChildrenAttribute as CFString) as? [AXUIElement] ?? []
+    }
+    // The overview group moved to WindowManager on the macOS 27.3 test host.
+    func overviewActive() -> Bool {
+        let dockChildren = children(application)
+        if mode == "overview", dockChildren.isEmpty { fail("Cannot inspect Dock children") }
+        func hasGroup(_ elements: [AXUIElement], _ identifier: String) -> Bool {
+            elements.contains { attribute($0, kAXIdentifierAttribute as CFString) as? String == identifier }
+        }
+        if hasGroup(dockChildren, "mc") { return true }
+        guard let manager = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.WindowManager").first
+        else { return false }
+        let owner = AXUIElementCreateApplication(manager.processIdentifier)
+        AXUIElementSetMessagingTimeout(owner, 1)
+        return hasGroup(children(owner), "mc.display")
+    }
+    if mode == "overview" {
+        print(overviewActive())
+        return
+    }
+    func lists() -> [AXUIElement] { children(application).filter { attribute($0, kAXRoleAttribute as CFString) as? String == "AXList" } }
     let originalPointer = CGEvent(source: nil)!.location
     let screens = NSScreen.screens.compactMap { screen -> CGRect? in
         guard let id = screen.deviceDescription[.init("NSScreenNumber")] as? NSNumber else { return nil }
@@ -48,7 +68,7 @@ func main() {
     move(CGPoint(x: primary.midX, y: primary.midY))
     Thread.sleep(forTimeInterval: 0.7)
     let baselineCount = lists().count
-    guard baselineCount == 1 else { fail("Close system overviews and the app switcher before testing") }
+    guard baselineCount == 1, !overviewActive() else { fail("Close system overviews and the app switcher before testing") }
     var commandHeld = false
     defer {
         if commandHeld {
@@ -70,7 +90,7 @@ func main() {
         key(48, true, .maskCommand); key(48, false, .maskCommand)
     }
     func active() -> Bool {
-        guard !children().contains(where: { attribute($0, kAXIdentifierAttribute as CFString) as? String == "mc" }) else { return false }
+        guard !overviewActive() else { return false }
         if mode == "switcher" { return lists().count > baselineCount }
         guard let dockFrame = lists().first.flatMap(frame) else { return false }
         return screens.contains { $0.intersection(dockFrame).height > 10 && $0.intersection(dockFrame).width > 10 }
