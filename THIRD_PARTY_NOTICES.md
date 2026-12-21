@@ -1,9 +1,5 @@
 # Third-party notices
 
-## Shared desktop services
-
-Dust Wave Platform desktop 0.2.0 provides shared updater and reviewed-report mechanics under MIT. Original Record, Auto Subtitle, CutNotes and Podcast Visualizer notices remain in `shared/dust-wave-platform/desktop/LICENSE.*` and are packaged with Platform's MIT license in `Contents/Resources/Licenses`.
-
 Paper is MIT-licensed. Its bundled notices retain the upstream copyright statements.
 
 - Deckle, Copyright (c) 2026 Deckle contributors, MIT: TexturePreset.swift and TextureRenderer.swift are unchanged pinned sources; CustomPaper.swift contains the model/conversion portion of PaperMill.swift. Overlay drawing follows Deckle's retained tiled-layer approach. [License](Licenses/Deckle-MIT.txt), [upstream](https://github.com/YellowFoxH4XOR/deckle).
@@ -15,4 +11,6 @@ Exact revisions and hashes are recorded in [the source manifest](docs/vendor-sou
 
 ## Desktop updates and diagnostics
 
-Platform desktop 0.1.0 (MIT) adapts Record and Auto Subtitle update/reporting mechanics, with their MIT notices retained in `shared/dust-wave-platform/desktop`. Sparkle 2.10.0 supplies the signed update framework; its license is included in the app. The existing crash relay retains its shared aggregation implementation; product-specific privacy contracts remain in Paper. No speech/AI/Node runtime is bundled.
+Dust Wave Platform's desktop and support packages (MIT) provide update checks and reviewed report delivery. They adapt Record and Auto Subtitle code. Paper bundles the original Record, Auto Subtitle, CutNotes, Podcast Visualizer and Road Notice notices from those packages alongside Platform's MIT license in `Contents/Resources/Licenses`.
+
+Sparkle supplies the signed update framework. Its license is included in the app. See [the dependency manifest](platform-desktop.json) for exact versions. The shared crash relay aggregates reports using Paper's privacy contract. No speech, AI or Node runtime is bundled.

@@ -17,6 +17,13 @@ from regression import ROOT, NativeTools, PaperCase, settings, serial_desktop, t
 from support import ready
 
 
+def build_dock_probe(root):
+    probe = root/'DockInteractionProbe'
+    subprocess.run(['swiftc', str(ROOT/'Tests/native_display/DockInteractionProbe.swift'),
+                    '-o', str(probe)], check=True, timeout=60)
+    return probe
+
+
 @contextlib.contextmanager
 def foreground_fixture(tools, root):
     original = tools.window('snapshot', os.getpid())['frontPID']
@@ -48,12 +55,10 @@ def run(app, evidence):
         with serial_desktop(), tempfile.TemporaryDirectory(prefix='mission-control-', dir=ROOT/'dist') as folder:
             root = pathlib.Path(folder)
             tools = NativeTools(root, window=True)
-            probe = root/'MissionControlProbe'
-            subprocess.run(['swiftc', str(ROOT/'Tests/native_display/MissionControlProbe.swift'),
-                            '-o', str(probe)], check=True, timeout=60)
+            probe = build_dock_probe(root)
 
             def active():
-                return json.loads(subprocess.check_output([str(probe)], text=True, timeout=5))
+                return json.loads(subprocess.check_output([str(probe), 'overview'], text=True, timeout=5))
 
             def toggle():
                 subprocess.run(['open', '/System/Applications/Mission Control.app'], check=True, timeout=5)
