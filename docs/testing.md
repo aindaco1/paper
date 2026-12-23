@@ -2,7 +2,7 @@
 
 This file separates automated evidence, local app acceptance and broader release qualification.
 
-For the current release, see [Paper 1.0.4 validation](validation/1.0.4.md). The versioned results below are historical.
+For the current release, see [Paper 1.0.5 validation](validation/1.0.5.md). The versioned results below are historical.
 
 The Dock/Command-Tab fix has separate [regression evidence](validation/dock-command-tab.md),
 including real desktop interaction tests and the corrected overview policy.
