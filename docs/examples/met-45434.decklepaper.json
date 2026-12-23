@@ -1,0 +1,17 @@
+{
+  "blotch" : 0.02,
+  "darkGrainStrength" : 0.19,
+  "engineVersion" : 3,
+  "fiberAngle" : 0,
+  "fiberStrength" : 0.14599999999999999,
+  "id" : "met-study-45434",
+  "lightGrainStrength" : 0.14999999999999999,
+  "name" : "Kanagawa Fibre",
+  "seed" : 45434,
+  "surfaceRoughness" : 0.11899999999999999,
+  "tintBlue" : 0.93999999999999995,
+  "tintGreen" : 0.98299999999999998,
+  "tintRed" : 0.99099999999999999,
+  "wash" : 0.23000000000000001,
+  "weave" : 0
+}

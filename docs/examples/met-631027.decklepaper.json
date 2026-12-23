@@ -1,0 +1,17 @@
+{
+  "blotch" : 0.01,
+  "darkGrainStrength" : 0.19,
+  "engineVersion" : 3,
+  "fiberAngle" : 0,
+  "fiberStrength" : 0.21099999999999999,
+  "id" : "met-study-631027",
+  "lightGrainStrength" : 0.14999999999999999,
+  "name" : "Silver Street",
+  "seed" : 631027,
+  "surfaceRoughness" : 0.10100000000000001,
+  "tintBlue" : 0.83399999999999996,
+  "tintGreen" : 0.90000000000000002,
+  "tintRed" : 0.93100000000000005,
+  "wash" : 0.23000000000000001,
+  "weave" : 0
+}
