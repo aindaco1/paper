@@ -2,7 +2,9 @@
 
 A small, free, open-source paper-texture overlay for Apple Silicon Macs running macOS 13 or later.
 
-[Download Paper 1.0.4](https://github.com/aindaco1/paper/releases/tag/v1.0.4). Open the DMG and drag Paper to Applications. Existing installations with the updater can use **Check for Updates…**. Settings and your local library are preserved. See the [release notes](docs/releases/1.0.4.md) and [validation limits](docs/roadmap.md#validation-still-requiring-physical-conditions).
+[Download Paper 1.0.5](https://github.com/aindaco1/paper/releases/tag/v1.0.5). Open the DMG and drag Paper to Applications. Existing installations with the updater can use **Check for Updates…**. Settings and your local library are preserved. See the [release notes](docs/releases/1.0.5.md) and [validation limits](docs/roadmap.md#validation-still-requiring-physical-conditions).
+
+Try the [three museum studies](docs/recipes.md#museum-studies). Download the [recipe pack](https://github.com/aindaco1/paper/releases/download/v1.0.5/Paper-Museum-Studies.zip), unzip it and select all three JSON files in **Import paper…**.
 
 Start with the [user guide](docs/user-guide.md) for everyday controls and troubleshooting. See [recipes and backups](docs/recipes.md) to import a texture or move your collection, and [architecture](docs/architecture.md) to explore the code.
 

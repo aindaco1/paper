@@ -173,6 +173,8 @@ These actions use the same controls as the app. Selecting a texture or look ends
 
 ### Import a texture recipe
 
+Try the [museum studies](https://github.com/aindaco1/paper/releases/download/v1.0.5/Paper-Museum-Studies.zip). Unzip the download and choose **Import paper…** once. Select all three JSON files together. Start at 20–35% intensity and try Kanagawa Fibre for reading, Copperplate for fine drawing or Silver Street for photography. Each import adds a new copy.
+
 **Import paper…** in Your paper accepts Deckle-compatible JSON recipes, including files ending in `.decklepaper.json`. Think of a recipe as the instructions for drawing a texture. You don't need to read or edit the file to use one, and a photo or wallpaper image won't work in its place.
 
 Save a recipe to your Mac, choose Import paper…, and select the file. You can select several at once. Paper keeps up to 50 custom papers, with a 1 MB limit per file. If one file can't be imported, Paper reports it; other valid files in that selection can still be added.

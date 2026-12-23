@@ -102,6 +102,19 @@ final class PaperStateTests: XCTestCase {
             XCTAssertTrue(state.intensityDescription.contains("29"))
         }
     }
+    func testMuseumStudiesImportTogetherAndSurviveRestart() throws {
+        try withDefaults { defaults in
+            let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+                .deletingLastPathComponent().deletingLastPathComponent()
+            let ids = [45434, 336228, 631027]
+            let state = PaperState(defaults: defaults)
+            state.importRecipes(urls: ids.map { root.appendingPathComponent("docs/examples/met-\($0).decklepaper.json") })
+            XCTAssertNil(state.alert)
+            let restored = PaperState(defaults: defaults)
+            XCTAssertEqual(Set(restored.customPapers.map(\.seed)), Set(ids.map { UInt64($0) }))
+        }
+    }
+
     func testRecipeRoundTripAndPartialImportFailure() throws {
         try withDefaults { defaults in
             let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

@@ -1,0 +1,17 @@
+{
+  "blotch" : 0.01,
+  "darkGrainStrength" : 0.19,
+  "engineVersion" : 3,
+  "fiberAngle" : 0,
+  "fiberStrength" : 0.40300000000000002,
+  "id" : "met-study-336228",
+  "lightGrainStrength" : 0.14999999999999999,
+  "name" : "Copperplate",
+  "seed" : 336228,
+  "surfaceRoughness" : 0.099000000000000005,
+  "tintBlue" : 0.93500000000000005,
+  "tintGreen" : 0.98799999999999999,
+  "tintRed" : 0.999,
+  "wash" : 0.23000000000000001,
+  "weave" : 0
+}

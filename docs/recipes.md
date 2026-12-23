@@ -36,3 +36,23 @@ A backup has the same 1 MiB size limit. It does not include the selected city, a
 ## Credit
 
 Deckle's contributors built the recipe model, preset conversion and texture renderer used here. Paper retains their MIT notices and records the exact source in [the vendor manifest](vendor-sources.json). See [all third-party notices](../THIRD_PARTY_NOTICES.md).
+
+## Museum studies
+
+Import any of these optional Spectral+ recipes using **Import paper…**.
+Try 20–35% intensity over text, fine drawing or monochrome photographs.
+
+- [Kanagawa Fibre](examples/met-45434.decklepaper.json) draws on the light edges of [Hokusai's woodblock print](https://www.metmuseum.org/art/collection/search/45434).
+- [Copperplate](examples/met-336228.decklepaper.json) uses [Dürer's Melencolia I](https://www.metmuseum.org/art/collection/search/336228) as a fine-line reference.
+- [Silver Street](examples/met-631027.decklepaper.json) takes its warmer tone from the [street photograph](https://www.metmuseum.org/art/collection/search/631027).
+
+The Met marks each image public domain. The recipes contain parameters and a
+fixed seed only. A bright, low-variance edge in a digitization can include
+mounting or scanner tone. These are visual interpretations.
+
+To reproduce a study, save its public [Met API](https://metmuseum.github.io/)
+object record and corresponding primaryImageSmall locally. For example,
+run `swift script/study_papers.swift 45434.json 45434.jpg` and save standard
+output as a .decklepaper.json file. The tool checks the public-domain flag
+and measures the color, variance and directional detail of a light patch.
+Deckle renders the grain procedurally. No museum image is bundled.

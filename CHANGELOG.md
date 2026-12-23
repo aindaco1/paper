@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.5](docs/releases/1.0.5.md) - 2026-12-23
+
+- Add three optional [museum studies](docs/recipes.md#museum-studies) for text, fine drawings and photographs. Import them together or keep just one.
+- Document how to reproduce a study from a public-domain Met reference. Test import, persistence and fine detail at both display scales.
+
 ## [1.0.4](docs/releases/1.0.4.md) - 2026-12-21
 
 - Add guides to [using Paper](docs/user-guide.md), [recipes and library backups](docs/recipes.md), and [the app architecture](docs/architecture.md).
