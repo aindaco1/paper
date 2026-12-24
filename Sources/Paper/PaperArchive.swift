@@ -5,8 +5,9 @@ struct PaperCollection: Codable {
     var papers: [CustomPaper] = []
     var library = PaperLibrary()
 
-    // Older builds reject engine 4 and silently drop the new fields on older engines.
+    // Keep a readable snapshot for builds that reject 4× grain or v4 recipes, or drop new fields.
     var requiresV2: Bool {
+        library.looks.contains { $0.grainScale == GrainSize.extraCoarse.rawValue || ($0.matte ?? 0) != 0 } ||
         papers.contains {
             $0.engineVersion == .spectralFiber || $0.darkColor != nil || $0.lightColor != nil ||
             $0.baseOctaves != nil || $0.weavePeriod != nil || $0.darkPaper != nil
@@ -48,7 +49,8 @@ struct PaperArchive: Codable {
             guard lookIDs.insert(look.id).inserted, !look.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                   look.name.count <= 60, look.name.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) }),
                   look.intensity.isFinite, (0.05...0.45).contains(look.intensity),
-                  [0.5, 1, 2].contains(look.grainScale), look.grainStrength.isFinite,
+                  GrainSize(rawValue: look.grainScale) != nil, PaperSettings.matteRange.contains(look.matte ?? 0),
+                  look.grainStrength.isFinite,
                   PaperSettings.grainStrengthRange.contains(look.grainStrength) else { throw ArchiveError.invalid }
         }
     }

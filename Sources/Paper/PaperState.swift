@@ -194,7 +194,8 @@ final class PaperState: ObservableObject {
     }
     var texture: TexturePreset { allTextures.first { $0.id == appearance.textureID } ?? Self.defaultTexture }
     var adjustments: TextureRenderer.GrainAdjustments {
-        .init(scale: appearance.grainScale, strength: appearance.grainStrength)
+        let look = appearance
+        return .init(scale: look.grainScale, strength: look.grainStrength, matte: look.matte)
     }
     var pauseReason: PauseReason? { reason(for: nil) }
     var status: String {

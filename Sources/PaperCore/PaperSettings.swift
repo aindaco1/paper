@@ -72,12 +72,18 @@ public struct PaperSchedule: Codable, Equatable {
     }
 }
 
+public enum GrainSize: Double, CaseIterable {
+    case fine = 0.5, natural = 1, coarse = 2, extraCoarse = 4
+}
+
 public struct PaperSettings: Codable, Equatable {
     public static let defaultTextureID = "classic-matte"
     public var enabled = true
     public var textureID = Self.defaultTextureID
     public var intensity = 0.22
-    public var grainScale = 1.0
+    public var grainScale = GrainSize.natural.rawValue
+    public static let matteRange = 0.0...1.0
+    public var matte = 0.0
     public static let grainStrengthRange = 0.25...2.0
     public var grainStrength = 1.0
     public var pauseOnBattery = false
@@ -103,7 +109,7 @@ public struct PaperSettings: Codable, Equatable {
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case enabled, textureID, intensity, grainScale, grainStrength, pauseOnBattery, pauseOnLowPower,
+        case enabled, textureID, intensity, grainScale, grainStrength, matte, pauseOnBattery, pauseOnLowPower,
              shortcutEnabled, disabledDisplays, excludedApps, schedule, snoozeUntil,
              appRuleMode, includedApps, displayIntensities, automaticLooks,
              shortcuts, lowBatteryThreshold, textureIntensities, deskLamp,
@@ -116,6 +122,7 @@ public struct PaperSettings: Codable, Equatable {
         textureID = try v.decodeIfPresent(String.self, forKey: .textureID) ?? textureID
         intensity = try v.decodeIfPresent(Double.self, forKey: .intensity) ?? intensity
         grainScale = try v.decodeIfPresent(Double.self, forKey: .grainScale) ?? grainScale
+        matte = try v.decodeIfPresent(Double.self, forKey: .matte) ?? matte
         grainStrength = try v.decodeIfPresent(Double.self, forKey: .grainStrength) ?? grainStrength
         pauseOnBattery = try v.decodeIfPresent(Bool.self, forKey: .pauseOnBattery) ?? pauseOnBattery
         pauseOnLowPower = try v.decodeIfPresent(Bool.self, forKey: .pauseOnLowPower) ?? pauseOnLowPower
@@ -145,7 +152,8 @@ public struct PaperSettings: Codable, Equatable {
 
     public mutating func normalize() {
         intensity = intensity.isFinite ? min(0.45, max(0.05, intensity)) : 0.22
-        grainScale = [0.5, 1, 2].contains(grainScale) ? grainScale : 1
+        if GrainSize(rawValue: grainScale) == nil { grainScale = GrainSize.natural.rawValue }
+        matte = matte.isFinite ? min(Self.matteRange.upperBound, max(Self.matteRange.lowerBound, matte)) : 0
         let range = Self.grainStrengthRange
         grainStrength = grainStrength.isFinite ? min(range.upperBound, max(range.lowerBound, grainStrength)) : 1
         displayIntensities = displayIntensities.filter { $0.value.isFinite }.mapValues { min(0.45, max(0.05, $0)) }

@@ -32,6 +32,10 @@ Paths without a directory in the table are under `Sources/Paper/`.
 
 Paper retains Deckle's pinned `TexturePreset.swift` and `TextureRenderer.swift` unchanged. `CustomPaper.swift` contains the model and conversion portion extracted from Deckle's `PaperMill.swift`. The renderer produces reusable tiles rather than a screen-sized image on every refresh. It supports legacy, spectral, spectral-plus and spectral-fiber recipes. The field, grain and composite caches each hold two entries, enough for a single look at two backing scales. Revisiting an evicted texture regenerates its tile.
 
+PaperCore’s `GrainSize` defines the four accepted scales. The picker, settings normalization and archive validation all use it. The matte range is 0–1. Older settings and looks default to zero. The first saved look with 4× grain or nonzero matte uses the same version 2 collection as extended recipes. See [backup compatibility](recipes.md#moving-between-versions).
+
+`PaperState.adjustments` reads the effective look once for both the sample and overlay. Size changes the grain field. Strength changes grain opacity. Matte changes only the tint composite and reuses the grain tile. Intensity controls final opacity. Include the display scale in the preview task identity so a move between displays requests the right tile.
+
 The built-in catalog comes directly from Deckle. Paper places its default Soft Wove first instead of maintaining a separate subset of texture IDs. Per-display overrides change effective intensity independently of the selected look.
 
 Read [third-party notices](../THIRD_PARTY_NOTICES.md) and [the vendor manifest](vendor-sources.json) for exact revisions, hashes and retained licenses. Importing a recipe changes its local identity while preserving its rendering seed; see [recipes](recipes.md).

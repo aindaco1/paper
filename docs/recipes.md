@@ -40,7 +40,7 @@ A backup has the same 1 MiB size limit. It does not include the selected city, a
 
 ### Moving between versions
 
-Export a library backup before switching versions. Paper writes version 1 backups for compatible collections. A v4 recipe or one of the new color, octave, weave period or classification fields requires a version 2 backup. This build reads both.
+Export a library backup before switching versions. Paper writes version 1 backups for compatible collections. Paper uses version 2 for a saved look with **Extra coarse** grain or a nonzero **Matte finish**. A v4 recipe or any of the new color, octave, weave period or classification fields also requires version 2. Paper 1.1 reads both versions. Looks without a finish use 0%.
 
 Paper 1.0.5 can still open the local library as it stood before the first incompatible save. It cannot see newer additions. Opening the newer build again returns to its separate library. Export any edits made in the older build and import that backup into the newer one to bring those edits across. Settings such as selected texture and app assignments are shared across builds and may reset if an older version cannot find a referenced item.
 
