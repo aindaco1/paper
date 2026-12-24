@@ -44,7 +44,9 @@ Open **Your paper** in Settings and choose a **Texture**. Soft Wove is the start
 
 **Grain size** changes the size of the texture’s details. Choose **Fine** (½×), **Natural** (1×), **Coarse** (2×) or **Extra coarse** (4×). Try Extra coarse on Artist Canvas to see the weave. Text stays the same size.
 
-**Grain strength** changes how visible the flecks are while leaving the tint alone. Start at 100%. Try 50% for a quieter page or 150% to bring out the grain. The range is 25–200%. Clear Veil and other grain-free papers disable both grain controls and keep your choices for the next texture. You can still adjust Matte finish.
+**Grain strength** changes how visible the flecks are while leaving the tint alone. Start at 100%. Try 50% for a quieter page or 150% to bring out the grain. The range is 25–200%. On Evening Shade, the grain disappears at 25%. Raise the strength to 100% before comparing sizes.
+
+Clear Veil and other grain-free papers disable both grain controls and keep your choices for the next texture. You can still adjust Matte finish.
 
 If Intensity, Matte finish and both grain controls are unavailable, an automatic or app-specific saved look is currently supplying those settings. Select a texture or apply a saved look manually to leave automatic switching and adjust it yourself.
 
