@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](docs/releases/1.1.0.md) - 2026-12-24
+
+- Adjust matte finish and grain strength independently of intensity. Choose Extra coarse for 4× grain. Saved looks remember all three settings.
+- Match the Settings preview to the display scale and paper brightness.
+- Adopt Deckle 2.0 for v4 fiber recipes, reproducible legacy imports and smaller caches. Built-in names stay the same, but most patterns change.
+- Preserve the last compatible library for older versions. See [downgrade and backup guidance](docs/recipes.md#moving-between-versions).
+
 ## [1.0.5](docs/releases/1.0.5.md) - 2026-12-23
 
 - Add three optional [museum studies](docs/recipes.md#museum-studies) for text, fine drawings and photographs. Import them together or keep just one.

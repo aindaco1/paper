@@ -10,6 +10,26 @@ final class OverlayPolicyTests: XCTestCase {
     private func date(_ hour: Int, _ minute: Int = 0) -> Date {
         calendar.date(from: DateComponents(year: 2026, month: 9, day: 24, hour: hour, minute: minute))!
     }
+    func testAppearanceCompatibilityAndBounds() throws {
+        let old = try JSONDecoder().decode(PaperSettings.self, from: Data(#"{"grainScale":2}"#.utf8))
+        XCTAssertEqual(old.matte, 0)
+        XCTAssertEqual(old.grainScale, 2)
+        var settings = old
+        for scale in [0.5, 1, 2, 4] {
+            settings.grainScale = scale
+            settings.matte = 0.65
+            let decoded = try JSONDecoder().decode(PaperSettings.self, from: JSONEncoder().encode(settings))
+            XCTAssertEqual(decoded, settings)
+        }
+        for (value, expected) in [(-0.1, 0.0), (1.5, 1), (.nan, 0), (.infinity, 0)] {
+            settings.grainScale = 3
+            settings.matte = value
+            settings.normalize()
+            XCTAssertEqual(settings.matte, expected)
+            XCTAssertEqual(settings.grainScale, 1)
+        }
+    }
+
     func testOrdinaryScheduleIsStartInclusiveEndExclusive() {
         let schedule = PaperSchedule(enabled: true, startMinute: 9 * 60, endMinute: 17 * 60)
         XCTAssertFalse(schedule.contains(date(8, 59), calendar: calendar))

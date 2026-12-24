@@ -2,13 +2,15 @@
 
 A small, free, open-source paper-texture overlay for Apple Silicon Macs running macOS 13 or later.
 
-[Download Paper 1.0.5](https://github.com/aindaco1/paper/releases/tag/v1.0.5). Open the DMG and drag Paper to Applications. Existing installations with the updater can use **Check for Updates…**. Settings and your local library are preserved. See the [release notes](docs/releases/1.0.5.md) and [validation limits](docs/roadmap.md#validation-still-requiring-physical-conditions).
+[Download Paper 1.1.0](https://github.com/aindaco1/paper/releases/tag/v1.1.0). Open the DMG and drag Paper to Applications. Existing installations with the updater can use **Check for Updates…**. Settings and your local library are preserved. See the [release notes](docs/releases/1.1.0.md) and [validation limits](docs/roadmap.md#validation-still-requiring-physical-conditions).
 
 Try the [three museum studies](docs/recipes.md#museum-studies). Download the [recipe pack](https://github.com/aindaco1/paper/releases/download/v1.0.5/Paper-Museum-Studies.zip), unzip it and select all three JSON files in **Import paper…**.
 
 Start with the [user guide](docs/user-guide.md) for everyday controls and troubleshooting. See [recipes and backups](docs/recipes.md) to import a texture or move your collection, and [architecture](docs/architecture.md) to explore the code.
 
-Paper includes all 26 textures in the pinned Deckle catalog, favorites, saved looks, intensity and grain controls, menu-bar snooze, per-display intensity, selected-app rules and exclusions, fixed-time or solar schedules, automatic day/night looks, library backup, native Shortcuts actions, battery/Low Power Mode pause, and Deckle-compatible JSON imports. The default toggle shortcut is **Shift–Option–Command–P**, editable in Settings. Launch at login is optional.
+Paper includes all 26 textures in the pinned Deckle catalog, favorites, saved looks, intensity, matte finish, grain size and strength, menu-bar snooze, per-display intensity, selected-app rules and exclusions, fixed-time or solar schedules, automatic day/night looks, library backup, native Shortcuts actions, battery/Low Power Mode pause, and Deckle-compatible JSON imports. The default toggle shortcut is **Shift–Option–Command–P**, editable in Settings. Launch at login is optional.
+
+Try **Matte finish** at 25% for softer contrast, or pick **Extra coarse** on Artist Canvas for a larger weave. You can turn down grain strength while keeping the tint. Before downgrading, read [how saved looks and backups work across versions](docs/recipes.md#moving-between-versions).
 
 **Soft Wove** is the default for new installations and appears first in the picker. All quiet-reading, material, tinted, dark and fiber papers are available. The Deckle 2.0 renderer keeps built-in IDs and names, so your selections and saved looks carry over. Most built-ins have a different grain pattern. Missing or removed selections fall back to Soft Wove. The catalog comes directly from the pinned Deckle source, without a separate list of selected IDs.
 
@@ -28,7 +30,7 @@ The menu-bar Snooze menu offers 15/30/60/120 minutes, **Until tomorrow at 6 AM**
 
 The fixed-time schedule uses the Mac's local time, supports overnight windows, includes the start time and excludes the end time. Equal start/end times mean all day. Nonexistent daylight-saving times advance to the next valid time; repeated times use the first occurrence. A one-shot timer and wake/timezone notifications update the effect without polling.
 
-Favorite papers appear first in the texture picker and in the menu’s Favorites submenu. Manual texture selection recalls its last intensity; display overrides remain independent. **Saved looks** keeps up to eight named combinations of texture, intensity and grain. Saving an existing name replaces that look while preserving its Shortcuts identity. Applying a look never enables Paper or changes snooze, schedules, power rules or exclusions. Removing a custom paper also removes its favorites and saved looks.
+Favorite papers appear first in the texture picker and in the menu’s Favorites submenu. Manual texture selection recalls its last intensity; display overrides remain independent. **Saved looks** keeps up to eight named combinations of texture, intensity, matte finish, grain size and strength. Saving an existing name replaces that look while preserving its Shortcuts identity. Applying a look never enables Paper or changes snooze, schedules, power rules or exclusions. Removing a custom paper also removes its favorites and saved looks.
 
 Solar schedules offer **Sunset to sunrise** and **Sunrise to sunset**. Choose a city; lookup uses Apple's geocoding service without device-location permission. Approximate times are calculated locally with NOAA's solar equations in the city's time zone. The city stays fixed when you travel. Missing/invalid cities pause the overlay; polar day/night is handled explicitly and rechecked daily. Clear a city from the city sheet.
 

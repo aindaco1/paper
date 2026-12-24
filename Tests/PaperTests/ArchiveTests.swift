@@ -30,6 +30,55 @@ import Darwin
             }
         }
     }
+    func testNewLookControlsSurviveBackupsWithoutOverwritingOlderLooks() throws {
+        for (scale, finish) in [(4.0, 0.0), (1, 0.5), (4, 1)] {
+            try state { source, defaults in
+                let original = try source.saveLook(name: "Original")
+                let legacy = try XCTUnwrap(defaults.data(forKey: "collection.v1"))
+                XCTAssertFalse(String(decoding: legacy, as: UTF8.self).contains("\"matte\""))
+                XCTAssertEqual(try PaperArchive.decode(source.exportLibrary()).version, 1)
+                source.settings.grainScale = scale
+                source.settings.matte = finish
+                source.settings.grainStrength = 0.5
+                let edited = try source.saveLook(name: "Canvas")
+                let restored = PaperState(defaults: defaults)
+                XCTAssertEqual(restored.adjustments, .init(scale: scale, strength: 0.5, matte: finish))
+                let backup = try restored.exportLibrary()
+                XCTAssertEqual(try PaperArchive.decode(backup).version, 2)
+                XCTAssertEqual(defaults.data(forKey: "collection.v1"), legacy)
+                try state { target, _ in
+                    target.settings.enabled = false
+                    try target.importLibrary(backup)
+                    try target.importLibrary(backup)
+                    XCTAssertEqual(target.library.looks.count, 2)
+                    try target.applyLook(edited)
+                    XCTAssertEqual(target.adjustments, restored.adjustments)
+                    try target.applyLook(original)
+                    XCTAssertEqual(target.adjustments, .none)
+                    XCTAssertFalse(target.settings.enabled)
+                }
+            }
+        }
+    }
+
+    func testInvalidLookControlsRejectTheWholeBackup() throws {
+        try state { target, defaults in
+            try target.saveLook(name: "Keep")
+            let before = try target.exportLibrary()
+            for (scale, finish) in [(3.0, 0.5), (4, -0.1), (4, 1.1)] {
+                var look = PaperLook(name: "Bad", settings: PaperSettings())
+                look.matte = finish
+                look.grainScale = scale
+                var incoming = PaperCollection()
+                incoming.library.looks = [look]
+                let data = try JSONEncoder().encode(PaperArchive(collection: incoming))
+                XCTAssertThrowsError(try target.importLibrary(data))
+                XCTAssertEqual(try target.exportLibrary(), before)
+                XCTAssertNil(defaults.data(forKey: "collection.v2"))
+            }
+        }
+    }
+
     func testFirstV4ImportPreservesThePreviousLibraryForDowngrade() throws {
         try state { state, defaults in
             state.settings.enabled = false

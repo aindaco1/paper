@@ -2,7 +2,7 @@
 
 Paper puts a paper texture over your Mac's displays. Your apps still work as usual: you can click, type, scroll, and move windows through it. Your documents stay exactly as they were. The computer is simply wearing a little paper.
 
-It works on Apple Silicon Macs with macOS 13 or later. **Free and open source. Always.** All 26 built-in textures come from [Deckle](https://github.com/YellowFoxH4XOR/deckle), whose contributors made the texture renderer and paper catalog that Paper uses. Thank you, Deckle.
+It works on Apple Silicon Macs with macOS 13 or later. **Free and open source. Always.** All 26 built-in textures come from [Deckle](https://github.com/Kelvanic/deckle), whose contributors made the texture renderer and paper catalog that Paper uses. Thank you, Deckle.
 
 For a first try, install Paper, leave **Soft Wove** selected, and adjust **Intensity** while looking at something you actually read. You can leave the rest alone until you want it.
 
@@ -40,17 +40,21 @@ Open **Your paper** in Settings and choose a **Texture**. Soft Wove is the start
 
 **Intensity** controls how much paper you see. Lower it for a faint surface, or raise it for a more noticeable effect. The range is 5–45%; you don't have to fill the slider to get your money's worth. When you return to a texture, Paper remembers the intensity you last used for it.
 
-**Grain size** changes the size of the texture's detail. Choose **Fine** for smaller detail, **Natural** for its original scale, or **Coarse** for larger detail. This doesn't change your Mac's display resolution or the size of your text.
+**Matte finish** shifts the tint toward gray and makes the wash more opaque. That softens the contrast between the page and the text. Try 25% on Soft Wove. If small type becomes harder to read, lower the finish or return to 0%. This setting leaves the grain and physical reflections on the screen unchanged.
 
-**Grain strength** changes how visible the flecks are while leaving the tint alone. Start at 100%. Try 50% for a quieter page or 150% to bring out the grain. The range is 25–200%. Clear Veil and other grain-free papers disable this slider and keep your setting for the next texture. Saved looks remember both grain controls.
+**Grain size** changes the size of the texture’s details. Choose **Fine** (½×), **Natural** (1×), **Coarse** (2×) or **Extra coarse** (4×). Try Extra coarse on Artist Canvas to see the weave. Text stays the same size.
 
-If Intensity and the grain controls are unavailable, an automatic or app-specific saved look is currently supplying those settings. Select a texture or apply a saved look manually to leave automatic switching and adjust it yourself.
+**Grain strength** changes how visible the flecks are while leaving the tint alone. Start at 100%. Try 50% for a quieter page or 150% to bring out the grain. The range is 25–200%. On Evening Shade, the grain disappears at 25%. Raise the strength to 100% before comparing sizes.
+
+Clear Veil and other grain-free papers disable both grain controls and keep your choices for the next texture. You can still adjust Matte finish.
+
+If Intensity, Matte finish and both grain controls are unavailable, an automatic or app-specific saved look is currently supplying those settings. Select a texture or apply a saved look manually to leave automatic switching and adjust it yourself.
 
 ## Favorites and saved looks
 
 A **favorite** is a texture you want to find quickly. Click **Favorite** beside the current paper. Favorites move to the top of the texture picker and appear in the menu bar's **Favorites** menu. Click the star again to remove one from that list.
 
-A **saved look** keeps a texture, its intensity, and its grain settings together. You might save a faint Soft Wove as “Writing” and a stronger Book Cream as “Evening reading.”
+A **saved look** keeps a texture, its intensity, matte finish and grain settings together. You might save a faint Soft Wove as “Writing” and a stronger Book Cream as “Evening reading.”
 
 To make one, get the paper how you like it, then choose **Saved looks → Save current look…** and give it a name. Select that name from **Saved looks** to use it again. Paper keeps up to eight looks; saving with an existing name replaces that look. **Saved looks → Remove look** lets you clear one you no longer use.
 

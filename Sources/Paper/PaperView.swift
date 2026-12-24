@@ -50,14 +50,19 @@ struct PaperView: View {
                         .frame(height: 92)
                     PercentageSlider(title: "Intensity", value: appearanceBinding(\.intensity), identifier: "paper.intensity")
                         .disabled(state.activeLook != nil)
-                    Picker("Grain size", selection: appearanceBinding(\.grainScale)) {
-                        Text("Fine").tag(0.5)
-                        Text("Natural").tag(1.0)
-                        Text("Coarse").tag(2.0)
-                    }.pickerStyle(.segmented).disabled(state.activeLook != nil)
-                    PercentageSlider(title: "Grain strength", value: appearanceBinding(\.grainStrength),
-                                     identifier: "paper.grainStrength", range: PaperSettings.grainStrengthRange, step: 0.05)
-                        .disabled(state.activeLook != nil || !state.texture.hasGrain)
+                    PercentageSlider(title: "Matte finish", value: appearanceBinding(\.matte),
+                                     identifier: "paper.matte", range: PaperSettings.matteRange, step: 0.05)
+                        .help("Soften contrast by shifting the tint toward gray.")
+                        .disabled(state.activeLook != nil)
+                    Group {
+                        Picker("Grain size", selection: appearanceBinding(\.grainScale)) {
+                            ForEach(GrainSize.allCases, id: \.self) { size in
+                                Text(size.title).tag(size.rawValue)
+                            }
+                        }.pickerStyle(.segmented)
+                        PercentageSlider(title: "Grain strength", value: appearanceBinding(\.grainStrength),
+                                         identifier: "paper.grainStrength", range: PaperSettings.grainStrengthRange, step: 0.05)
+                    }.disabled(state.activeLook != nil || !state.texture.hasGrain)
                     HStack {
                         Button("Import paper…", action: importPaper).disabled(choosingFile)
                         Spacer()
@@ -277,6 +282,17 @@ struct PaperView: View {
         panel.beginSheetModal(for: window) { response in
             choosingFile = false
             completion(response)
+        }
+    }
+}
+
+private extension GrainSize {
+    var title: LocalizedStringKey {
+        switch self {
+        case .fine: "Fine"
+        case .natural: "Natural"
+        case .coarse: "Coarse"
+        case .extraCoarse: "Extra coarse"
         }
     }
 }

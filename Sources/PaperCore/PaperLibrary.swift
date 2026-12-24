@@ -8,6 +8,8 @@ public struct PaperLook: Codable, Equatable, Identifiable {
     public var intensity: Double
     public var grainScale: Double
     public var grainStrength: Double
+    // Older looks omit the finish. Keep zero-finish looks compatible on export.
+    public var matte: Double?
 
     public init(name: String, settings: PaperSettings) {
         id = UUID()
@@ -16,12 +18,14 @@ public struct PaperLook: Codable, Equatable, Identifiable {
         intensity = settings.intensity
         grainScale = settings.grainScale
         grainStrength = settings.grainStrength
+        matte = settings.matte == 0 ? nil : settings.matte
     }
     public func apply(to settings: inout PaperSettings) {
         settings.textureID = textureID
         settings.intensity = intensity
         settings.grainScale = grainScale
         settings.grainStrength = grainStrength
+        settings.matte = matte ?? 0
         settings.normalize()
     }
 }

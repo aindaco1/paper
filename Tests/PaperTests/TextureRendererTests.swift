@@ -19,6 +19,26 @@ final class TextureRendererTests: XCTestCase {
         super.tearDown()
     }
 
+    func testExtraCoarseChangesGrainAndMatteOnlyChangesTheWash() {
+        let preset = TexturePreset.preset(id: "artist-canvas")
+        for scale: CGFloat in [1, 2] {
+            func pixels(_ size: Double, _ matte: Double, composite: Bool) -> Data {
+                let adjustments = TextureRenderer.GrainAdjustments(scale: size, strength: 1, matte: matte)
+                return rawPixelBytes(composite
+                    ? TextureRenderer.compositeTile(for: preset, adjustments: adjustments, backingScale: scale)
+                    : TextureRenderer.tile(for: preset, adjustments: adjustments, backingScale: scale))
+            }
+            let coarse = pixels(2, 0, composite: false)
+            let extra = pixels(4, 0, composite: false)
+            XCTAssertNotEqual(coarse, extra)
+            XCTAssertEqual(extra, pixels(4, 1, composite: false))
+            let base = pixels(4, 0, composite: true)
+            XCTAssertNotEqual(base, pixels(4, 1, composite: true))
+            TextureRenderer.resetCaches()
+            XCTAssertEqual(base, pixels(4, 0, composite: true))
+        }
+    }
+
     // MARK: - Helpers
 
     /// Raw RGBA8 bytes straight off the tile's backing `CGImage`, with no

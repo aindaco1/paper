@@ -41,7 +41,7 @@ private struct SaveLookView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Save this look").font(.headline)
-            Text("Keep this texture, intensity and grain together. Reuse a name to replace an existing look.")
+            Text("Save this texture, intensity, grain and matte finish. Reuse a name to replace an existing look.")
                 .foregroundStyle(.secondary)
             TextField("Name", text: $name).accessibilityIdentifier("paper.lookName")
             if let error { Text(error).foregroundStyle(.red) }
