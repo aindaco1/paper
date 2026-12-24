@@ -16,9 +16,12 @@ import CoreGraphics
 ///   frequency spectrum and an inverse 2D FFT (`vDSP_fft2d_zip`), then layers
 ///   in a deterministic woven crosshatch, toroidally wrapped elongated fiber
 ///   splats, and sparse flecks. Existing built-in presets stay on this path.
-/// - `.spectralPlus` starts from the v2 spectrum and adds oriented,
-///   glare-reducing fiber bundles plus multi-octave surface roughness for new
-///   custom papers and advanced built-ins.
+/// - `.spectralPlus` (v3) starts from the v2 spectrum and adds darkening
+///   fiber bundles plus multi-octave surface roughness. Frozen for saved v3
+///   papers: its bundles are clipped patches striped across the fiber.
+/// - `.spectralFiber` (v4) keeps the v3 recipe but draws true strands that
+///   run along the fiber angle and taper at both ends. Built-ins and new
+///   custom papers use it.
 ///
 /// All engines map their [0, 1] field to translucent dark/light speckles the
 /// same way, and all composite over screen content like a paper sheet would.
@@ -48,9 +51,15 @@ enum TextureRenderer {
 
     /// Small bounded LRU caches, all confined to the main thread by existing
     /// call patterns (menu UI, overlay windows) — no locking, no actors.
-    private static var fieldCache = LRUCache<String, [Float]>(capacity: 16)
-    private static var tileCache = LRUCache<String, NSImage>(capacity: 16)
-    private static var compositeCache = LRUCache<String, NSImage>(capacity: 8)
+    ///
+    /// A 2x field, grain tile, or composite is 1 MB each, so those caches
+    /// hold only the overlay's working set: enough for a slider drag to reuse
+    /// its field and tile, and for two displays at different backing scales.
+    /// Library thumbnails stay cheap to revisit through the preview cache,
+    /// which keeps only the small finished swatch.
+    private static var fieldCache = LRUCache<String, [Float]>(capacity: 2)
+    private static var tileCache = LRUCache<String, NSImage>(capacity: 2)
+    private static var compositeCache = LRUCache<String, NSImage>(capacity: 2)
     private static var previewCache = LRUCache<String, NSImage>(capacity: 24)
 
     /// Clears every cache and resets diagnostic counters. Exposed for tests
@@ -61,6 +70,19 @@ enum TextureRenderer {
         compositeCache.removeAll()
         previewCache.removeAll()
         cacheMetrics = CacheMetrics()
+    }
+
+    /// Bytes of field and pixel storage the caches currently retain. Exposed
+    /// so tests can hold the renderer to a memory budget.
+    static var cachedByteCount: Int {
+        let fields = fieldCache.values.reduce(0) { $0 + $1.count * MemoryLayout<Float>.stride }
+        let images = [tileCache, compositeCache, previewCache].reduce(0) { total, cache in
+            cache.values.reduce(total) { sum, image in
+                let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+                return sum + (cgImage.map { $0.bytesPerRow * $0.height } ?? 0)
+            }
+        }
+        return fields + images
     }
 
     /// User-tunable grain adjustments, applied on top of any preset.
@@ -120,7 +142,7 @@ enum TextureRenderer {
         switch preset.engineVersion {
         case .legacy:
             image = legacyTile(preset: preset, adjustments: adjustments, cached: cached)
-        case .spectral, .spectralPlus:
+        case .spectral, .spectralPlus, .spectralFiber:
             image = spectralTile(preset: preset, adjustments: adjustments, scale: scale, cached: cached)
         }
 
@@ -286,7 +308,7 @@ enum TextureRenderer {
         switch preset.engineVersion {
         case .legacy:
             key = "\(preset.grainSignature)|\(adjustments.fieldCacheKey)"
-        case .spectral, .spectralPlus:
+        case .spectral, .spectralPlus, .spectralFiber:
             key = "\(preset.grainSignature)|\(adjustments.fieldCacheKey)|bs\(backingFactor)"
         }
         if cached, let hit = fieldCache.get(key) {
@@ -302,7 +324,9 @@ enum TextureRenderer {
         case .spectral:
             value = spectralField(size: fieldSize * backingFactor, backingFactor: backingFactor, preset: preset, adjustments: adjustments)
         case .spectralPlus:
-            value = v3SpectralField(size: fieldSize * backingFactor, backingFactor: backingFactor, preset: preset, adjustments: adjustments)
+            value = fiberSpectralField(size: fieldSize * backingFactor, backingFactor: backingFactor, preset: preset, adjustments: adjustments, strands: false)
+        case .spectralFiber:
+            value = fiberSpectralField(size: fieldSize * backingFactor, backingFactor: backingFactor, preset: preset, adjustments: adjustments, strands: true)
         }
 
         if cached { fieldCache.set(key, value) }
@@ -330,60 +354,73 @@ enum TextureRenderer {
         let darkStrength = min(1, preset.darkStrength * Float(adjustments.strength))
         let lightStrength = min(1, preset.lightStrength * Float(adjustments.strength))
 
-        var pixels = [UInt8](repeating: 0, count: pixelSize * pixelSize * 4)
-        for i in 0..<(pixelSize * pixelSize) {
-            let delta = noise[i] - 0.5
-            let r: CGFloat
-            let g: CGFloat
-            let b: CGFloat
-            let alpha: Float
-            if delta < 0 {
-                r = darkR; g = darkG; b = darkB
-                alpha = min(1, -delta * 2) * darkStrength
-            } else {
-                r = lightR; g = lightG; b = lightB
-                alpha = min(1, delta * 2) * lightStrength
+        let image = rgbaImage(pixelSize: pixelSize) { pixels in
+            for i in 0..<(pixelSize * pixelSize) {
+                let delta = noise[i] - 0.5
+                let r: CGFloat
+                let g: CGFloat
+                let b: CGFloat
+                let alpha: Float
+                if delta < 0 {
+                    r = darkR; g = darkG; b = darkB
+                    alpha = min(1, -delta * 2) * darkStrength
+                } else {
+                    r = lightR; g = lightG; b = lightB
+                    alpha = min(1, delta * 2) * lightStrength
+                }
+                // Premultiplied RGBA
+                let a = CGFloat(alpha)
+                pixels[i * 4 + 0] = UInt8(r * a * 255)
+                pixels[i * 4 + 1] = UInt8(g * a * 255)
+                pixels[i * 4 + 2] = UInt8(b * a * 255)
+                pixels[i * 4 + 3] = UInt8(a * 255)
             }
-            // Premultiplied RGBA
-            let a = CGFloat(alpha)
-            pixels[i * 4 + 0] = UInt8(r * a * 255)
-            pixels[i * 4 + 1] = UInt8(g * a * 255)
-            pixels[i * 4 + 2] = UInt8(b * a * 255)
-            pixels[i * 4 + 3] = UInt8(a * 255)
         }
+        // Report the tile at half its pixel size so grain stays fine on
+        // Retina displays (2 device pixels per point).
+        let pointSize = NSSize(width: pixelSize / 2, height: pixelSize / 2)
+        return image.map { NSImage(cgImage: $0, size: pointSize) } ?? NSImage(size: pointSize)
+    }
 
-        let image = pixels.withUnsafeMutableBytes { buffer -> NSImage? in
-            guard
-                let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
-                let context = CGContext(
-                    data: buffer.baseAddress,
-                    width: pixelSize,
-                    height: pixelSize,
-                    bitsPerComponent: 8,
-                    bytesPerRow: pixelSize * 4,
-                    space: colorSpace,
-                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-                ),
-                let cgImage = context.makeImage()
-            else {
-                return nil
-            }
-            // Report the tile at half its pixel size so grain stays fine on
-            // Retina displays (2 device pixels per point).
-            return NSImage(cgImage: cgImage, size: NSSize(width: pixelSize / 2, height: pixelSize / 2))
+    /// Fills a square premultiplied RGBA8 sRGB bitmap in place. Writing into
+    /// Core Graphics' own buffer avoids a second full-size copy: an image
+    /// made from caller-owned bytes must be copied, and the freed Swift array
+    /// would stay in the process footprint. `fill` must write every byte.
+    private static func rgbaImage(pixelSize: Int, fill: (UnsafeMutablePointer<UInt8>) -> Void) -> CGImage? {
+        guard
+            let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+            let context = CGContext(
+                data: nil,
+                width: pixelSize,
+                height: pixelSize,
+                bitsPerComponent: 8,
+                bytesPerRow: pixelSize * 4,
+                space: colorSpace,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ),
+            let data = context.data
+        else {
+            return nil
         }
-        return image ?? NSImage(size: NSSize(width: pixelSize / 2, height: pixelSize / 2))
+        fill(data.bindMemory(to: UInt8.self, capacity: pixelSize * pixelSize * 4))
+        return context.makeImage()
     }
 
     /// Sums the preset's octaves of tileable value noise (plus optional weave
     /// modulation) into a [0, 1] field. Untouched since the original engine —
     /// this is the function the legacy SHA-256 fixture pins down.
+    ///
+    /// The original generator seeded from djb2(id). A version-less paper
+    /// decodes with exactly that value as its stored seed, so seeding from
+    /// `preset.seed` is byte-identical while keeping the grain stable when an
+    /// import assigns a fresh id — and matches the field cache key, which
+    /// covers the seed but not the id.
     private static func legacyFractalNoise(
         size: Int,
         preset: TexturePreset,
         adjustments: GrainAdjustments
     ) -> [Float] {
-        var rng = SplitMix64(seed: stableSeed(preset.id))
+        var rng = SplitMix64(seed: preset.seed)
         var out = [Float](repeating: 0, count: size * size)
         let totalWeight = preset.octaves.reduce(Float(0)) { $0 + $1.weight }
 
@@ -452,15 +489,6 @@ enum TextureRenderer {
         return out
     }
 
-    /// djb2 hash — deterministic across launches, unlike Swift's hashValue.
-    private static func stableSeed(_ string: String) -> UInt64 {
-        var hash: UInt64 = 5381
-        for byte in string.utf8 {
-            hash = hash &* 33 &+ UInt64(byte)
-        }
-        return hash
-    }
-
     // MARK: - Spectral engine (v2)
 
     /// Renders a 256×256 pt tile whose backing pixel size follows `scale`
@@ -490,49 +518,32 @@ enum TextureRenderer {
         let darkStrength = min(1, preset.darkStrength * Float(adjustments.strength))
         let lightStrength = min(1, preset.lightStrength * Float(adjustments.strength))
 
-        var pixels = [UInt8](repeating: 0, count: pixelSize * pixelSize * 4)
-        for py in 0..<pixelSize {
-            for px in 0..<pixelSize {
-                let delta = noise[py * pixelSize + px] - 0.5
-                let r: CGFloat
-                let g: CGFloat
-                let b: CGFloat
-                let alpha: Float
-                if delta < 0 {
-                    r = darkR; g = darkG; b = darkB
-                    alpha = min(1, -delta * 2) * darkStrength
-                } else {
-                    r = lightR; g = lightG; b = lightB
-                    alpha = min(1, delta * 2) * lightStrength
+        let image = rgbaImage(pixelSize: pixelSize) { pixels in
+            for py in 0..<pixelSize {
+                for px in 0..<pixelSize {
+                    let delta = noise[py * pixelSize + px] - 0.5
+                    let r: CGFloat
+                    let g: CGFloat
+                    let b: CGFloat
+                    let alpha: Float
+                    if delta < 0 {
+                        r = darkR; g = darkG; b = darkB
+                        alpha = min(1, -delta * 2) * darkStrength
+                    } else {
+                        r = lightR; g = lightG; b = lightB
+                        alpha = min(1, delta * 2) * lightStrength
+                    }
+                    let a = CGFloat(alpha)
+                    let o = (py * pixelSize + px) * 4
+                    pixels[o + 0] = UInt8(r * a * 255)
+                    pixels[o + 1] = UInt8(g * a * 255)
+                    pixels[o + 2] = UInt8(b * a * 255)
+                    pixels[o + 3] = UInt8(a * 255)
                 }
-                let a = CGFloat(alpha)
-                let o = (py * pixelSize + px) * 4
-                pixels[o + 0] = UInt8(r * a * 255)
-                pixels[o + 1] = UInt8(g * a * 255)
-                pixels[o + 2] = UInt8(b * a * 255)
-                pixels[o + 3] = UInt8(a * 255)
             }
         }
-
-        let image = pixels.withUnsafeMutableBytes { buffer -> NSImage? in
-            guard
-                let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
-                let context = CGContext(
-                    data: buffer.baseAddress,
-                    width: pixelSize,
-                    height: pixelSize,
-                    bitsPerComponent: 8,
-                    bytesPerRow: pixelSize * 4,
-                    space: colorSpace,
-                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-                ),
-                let cgImage = context.makeImage()
-            else {
-                return nil
-            }
-            return NSImage(cgImage: cgImage, size: NSSize(width: logical, height: logical))
-        }
-        return image ?? NSImage(size: NSSize(width: logical, height: logical))
+        let pointSize = NSSize(width: logical, height: logical)
+        return image.map { NSImage(cgImage: $0, size: pointSize) } ?? NSImage(size: pointSize)
     }
 
     /// Synthesizes the v2 grain field directly at `size` × `size` samples —
@@ -669,7 +680,6 @@ enum TextureRenderer {
             }
         }
 
-        var base = realp
         if let setup = fftSetup(log2n: log2n) {
             let transformed = realp.withUnsafeMutableBufferPointer { rp -> Bool in
                 imagp.withUnsafeMutableBufferPointer { ip -> Bool in
@@ -688,10 +698,17 @@ enum TextureRenderer {
                 // undo its implicit ×(n·n) gain before the field's values
                 // are meaningful.
                 var divisor = Float(n * n)
-                vDSP_vsdiv(realp, 1, &divisor, &realp, 1, vDSP_Length(realp.count))
-                base = realp
+                inPlace(&realp) { vDSP_vsdiv($0, 1, &divisor, $0, 1, $1) }
             }
         }
+
+        // Hand the real half over without a copy-on-write duplicate, and drop
+        // the imaginary half: the allocator keeps freed megabyte buffers in
+        // the process footprint, so every extra field-sized array raises the
+        // app's resident memory for good.
+        imagp = []
+        var base = realp
+        realp = []
 
         // Empirical signed-field normalization: center on the field's actual
         // mean, then scale by its actual peak deviation, so the visible
@@ -700,12 +717,12 @@ enum TextureRenderer {
         var mean: Float = 0
         vDSP_meanv(base, 1, &mean, vDSP_Length(base.count))
         var negativeMean = -mean
-        vDSP_vsadd(base, 1, &negativeMean, &base, 1, vDSP_Length(base.count))
+        inPlace(&base) { vDSP_vsadd($0, 1, &negativeMean, $0, 1, $1) }
         var maxDeviation: Float = 0
         vDSP_maxmgv(base, 1, &maxDeviation, vDSP_Length(base.count))
         if maxDeviation > 0 {
             var divisor = maxDeviation
-            vDSP_vsdiv(base, 1, &divisor, &base, 1, vDSP_Length(base.count))
+            inPlace(&base) { vDSP_vsdiv($0, 1, &divisor, $0, 1, $1) }
         }
         for i in 0..<base.count {
             base[i] = base[i] * 0.5 + 0.5
@@ -751,7 +768,17 @@ enum TextureRenderer {
         return base
     }
 
-    // MARK: - Spectral+ engine (v3)
+    /// Test seam: the uncached [0, 1] grain field exactly as the tile
+    /// renderer consumes it, row-major at the backing-pixel resolution.
+    static func grainField(
+        for preset: TexturePreset,
+        adjustments: GrainAdjustments = .none,
+        backingScale: CGFloat = 1
+    ) -> [Float] {
+        field(for: preset, adjustments: adjustments, scale: normalizedScale(backingScale), cached: false)
+    }
+
+    // MARK: - Spectral+ (v3) and spectral fiber (v4) engines
 
     /// Builds on the v2 spectral field by layering three physically
     /// motivated passes:
@@ -776,11 +803,17 @@ enum TextureRenderer {
     /// All three layers are synthesized at the target backing-pixel
     /// resolution (`size × size`) so Retina tiles get genuine detail,
     /// and the result is deterministically seeded from `preset.seed`.
-    private static func v3SpectralField(
+    ///
+    /// `strands` selects the v4 fiber pass (`stampFiberStrands`). When false
+    /// the original v3 bundle pass runs unchanged — its carrier varies along
+    /// the fiber, so it draws rungs across it, and its square stamp clips the
+    /// ends — because saved v3 papers must keep rendering byte-for-byte.
+    private static func fiberSpectralField(
         size: Int,
         backingFactor: Int,
         preset: TexturePreset,
-        adjustments: GrainAdjustments
+        adjustments: GrainAdjustments,
+        strands: Bool
     ) -> [Float] {
         let n = size
         let config = preset.v3Config ?? .default
@@ -795,7 +828,18 @@ enum TextureRenderer {
 
         // 2. Oriented fiber modulation
         let fiberStrength = max(0, min(1, config.fiberStrength))
-        if fiberStrength > 0.001 {
+        if fiberStrength > 0.001, strands {
+            var fiberRng = SplitMix64(seed: preset.seed &+ 0xA5B9_C4E3_D2F1_0678)
+            stampFiberStrands(
+                into: &base,
+                size: n,
+                angle: config.fiberAngle,
+                strength: fiberStrength,
+                scale: Float(adjustments.scale),
+                pixelScale: Float(backingFactor),
+                rng: &fiberRng
+            )
+        } else if fiberStrength > 0.001 {
             var fiberRng = SplitMix64(seed: preset.seed &+ 0xA5B9_C4E3_D2F1_0678)
             let angle = config.fiberAngle
             // Number of fiber bundles scales with strength.
@@ -872,6 +916,60 @@ enum TextureRenderer {
         return base
     }
 
+    /// v4 fiber strands. Each strand is a Gabor patch whose carrier varies
+    /// across the fiber, so its fine fibrils run parallel to `angle`. A
+    /// Gaussian cross-profile bounds its width and a raised-cosine taper
+    /// fades it to zero at both ends; the loop covers the strand's whole
+    /// rotated bounding box, so no edge is clipped. Like v3, strands only
+    /// darken the field. Wraps toroidally so the tile stays seamless.
+    private static func stampFiberStrands(
+        into field: inout [Float],
+        size n: Int,
+        angle: Float,
+        strength: Float,
+        scale: Float,
+        pixelScale: Float,
+        rng: inout SplitMix64
+    ) {
+        let nf = Float(n)
+        let grain = max(0.25, scale) * pixelScale
+        let count = max(1, Int((strength * 16).rounded()))
+        for _ in 0..<count {
+            let cx = Int(rng.unitFloat() * nf)
+            let cy = Int(rng.unitFloat() * nf)
+            let jitter = (rng.unitFloat() - 0.5) * 0.3
+            let dirX = cos(angle + jitter)
+            let dirY = sin(angle + jitter)
+            // Capped below the tile size so a strand never overlaps itself.
+            let halfLength = min(nf * 0.45, (24 + rng.unitFloat() * 48) * grain)
+            let width = (2 + rng.unitFloat() * 3) * grain
+            let halfWidth = 3 * width
+            let twoWidthSq = 2 * width * width
+            let fibrilK = 2 * Float.pi / max(2.5, (3 + rng.unitFloat() * 3) * grain)
+            let phase = rng.unitFloat() * 2 * Float.pi
+            let amplitude = strength * (0.25 + rng.unitFloat() * 0.30)
+
+            let extentX = Int((abs(dirX) * halfLength + abs(dirY) * halfWidth).rounded(.up))
+            let extentY = Int((abs(dirY) * halfLength + abs(dirX) * halfWidth).rounded(.up))
+            for dy in -extentY...extentY {
+                for dx in -extentX...extentX {
+                    let along = Float(dx) * dirX + Float(dy) * dirY
+                    let across = Float(dy) * dirX - Float(dx) * dirY
+                    guard abs(along) < halfLength, abs(across) < halfWidth else { continue }
+                    let taper = 0.5 + 0.5 * cos(Float.pi * along / halfLength)
+                    let profile = exp(-across * across / twoWidthSq)
+                    let fibrils = (cos(across * fibrilK + phase) + 1) * 0.5
+                    let darkening = amplitude * taper * profile * fibrils
+                    guard darkening > 0.0005 else { continue }
+                    let sx = ((cx + dx) % n + n) % n
+                    let sy = ((cy + dy) % n + n) % n
+                    let idx = sy * n + sx
+                    field[idx] = max(0, field[idx] - darkening)
+                }
+            }
+        }
+    }
+
     /// Multi-octave tileable Perlin-style value noise for surface
     /// roughness. Uses Hermite interpolation (smootherstep) on a
     /// coarse random grid, toroidally wrapped so the result tiles
@@ -935,6 +1033,19 @@ enum TextureRenderer {
         guard let setup = vDSP_create_fftsetup(log2n, FFTRadix(kFFTRadix2)) else { return nil }
         fftSetups[log2n] = setup
         return setup
+    }
+
+    /// Runs an element-wise vDSP operation with one pointer as both input and
+    /// output. Passing `array` and `&array` to the same call makes Swift copy
+    /// the whole buffer first.
+    private static func inPlace(
+        _ values: inout [Float],
+        _ operation: (UnsafeMutablePointer<Float>, vDSP_Length) -> Void
+    ) {
+        values.withUnsafeMutableBufferPointer { buffer in
+            guard let address = buffer.baseAddress else { return }
+            operation(address, vDSP_Length(buffer.count))
+        }
     }
 
     /// Scatters deterministic, toroidally wrapped elongated fiber splats
@@ -1085,6 +1196,8 @@ private struct LRUCache<Key: Hashable, Value> {
     init(capacity: Int) {
         self.capacity = capacity
     }
+
+    var values: Dictionary<Key, Value>.Values { storage.values }
 
     mutating func get(_ key: Key) -> Value? {
         guard let value = storage[key] else { return nil }

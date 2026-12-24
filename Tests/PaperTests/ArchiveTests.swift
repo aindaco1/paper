@@ -25,6 +25,94 @@ import Darwin
             }
         }
     }
+    func testFirstV4ImportPreservesThePreviousLibraryForDowngrade() throws {
+        try state { state, defaults in
+            state.settings.enabled = false
+            let legacy = CustomPaper(name: "Older paper", engineVersion: .spectralPlus)
+            try state.importLibrary(PaperArchive(collection: PaperCollection(papers: [legacy])).encoded())
+            try state.selectTexture(legacy.id)
+            state.toggleFavorite()
+            let oldLook = try state.saveLook(name: "Original")
+            state.settings.appLooks["example.reader"] = oldLook
+            let before = try XCTUnwrap(defaults.data(forKey: "collection.v1"))
+            XCTAssertNil(defaults.object(forKey: "collection.v2"))
+            XCTAssertEqual(try PaperArchive.decode(state.exportLibrary()).version, 1)
+
+            let copy = CustomPaper(duplicating: TexturePreset.preset(id: "artist-canvas"))
+            let incoming = try PaperArchive(collection: PaperCollection(papers: [copy])).encoded()
+            try state.importLibrary(incoming)
+            try state.selectTexture(copy.id)
+            state.toggleFavorite()
+            let newLook = try state.saveLook(name: "New")
+            let backup = try state.exportLibrary()
+            XCTAssertEqual(try PaperArchive.decode(backup).version, 2)
+
+            let restarted = PaperState(defaults: defaults)
+            XCTAssertNil(restarted.alert)
+            try restarted.importLibrary(backup)
+            try restarted.importLibrary(backup)
+            XCTAssertEqual(restarted.customPapers, [legacy, copy])
+            XCTAssertEqual(restarted.library.favorites, [legacy.id, copy.id])
+            XCTAssertEqual(restarted.library.looks.map(\.id), [oldLook, newLook])
+            XCTAssertEqual(restarted.settings.appLooks["example.reader"], oldLook)
+            XCTAssertEqual(restarted.texture.id, copy.id)
+            XCTAssertFalse(restarted.settings.enabled)
+            restarted.removeSelectedImport()
+            XCTAssertEqual(try PaperArchive.decode(restarted.exportLibrary()).version, 1)
+            restarted.toggleFavorite()
+            XCTAssertEqual(defaults.data(forKey: "collection.v1"), before)
+            XCTAssertNotNil(defaults.data(forKey: "collection.v2"))
+            let latest = PaperState(defaults: defaults)
+            XCTAssertEqual(latest.customPapers, [legacy])
+            XCTAssertEqual(latest.library.favorites, [legacy.id, PaperSettings.defaultTextureID])
+        }
+    }
+
+    func testExtendedRecipesUseSharedValidationAndProtectOldEngineColors() throws {
+        var paper = CustomPaper(engineVersion: .spectralPlus)
+        paper.darkColor = PaperRGB(red: 0, green: 0.2, blue: 0.1)
+        let archive = PaperArchive(collection: PaperCollection(papers: [paper]))
+        XCTAssertEqual(archive.version, 2)
+        XCTAssertEqual(try PaperArchive.decode(archive.encoded()).collection.papers, [paper])
+        paper.lightColor = PaperRGB(red: 0.5, green: .infinity, blue: 1)
+        XCTAssertThrowsError(try RecipeImport.validated(paper))
+        paper.lightColor = nil
+        let octave = PaperOctave(cell: 2, weight: 0.25)
+        paper.baseOctaves = Array(repeating: octave, count: 6)
+        XCTAssertNoThrow(try RecipeImport.validated(paper))
+        for invalid in [Array(repeating: octave, count: 7), [PaperOctave(cell: 1, weight: 1e-100)]] {
+            paper.baseOctaves = invalid
+            XCTAssertThrowsError(try RecipeImport.decode(JSONEncoder().encode(paper)))
+            XCTAssertThrowsError(try PaperArchive(collection: PaperCollection(papers: [paper])).encoded())
+        }
+    }
+
+    func testInvalidRecipeAndFutureBackupLeaveBothCollectionsIntact() throws {
+        try state { state, defaults in
+            state.toggleFavorite()
+            let v1 = try XCTUnwrap(defaults.data(forKey: "collection.v1"))
+            let paper = CustomPaper(duplicating: TexturePreset.all[0])
+            let archive = PaperArchive(collection: PaperCollection(papers: [paper]))
+            try state.importLibrary(archive.encoded())
+            let v2 = try XCTUnwrap(defaults.data(forKey: "collection.v2"))
+            var bad = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(paper)) as? [String: Any])
+            bad["engineVersion"] = 999
+            let invalid = try JSONSerialization.data(withJSONObject: bad)
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: file) }
+            try invalid.write(to: file)
+            state.importRecipes(urls: [file])
+            XCTAssertNotNil(state.alert)
+            var future = archive
+            future.version = 999
+            XCTAssertThrowsError(try state.importLibrary(future.encoded()))
+            XCTAssertThrowsError(try state.importLibrary(Data("bad".utf8)))
+            XCTAssertEqual(defaults.data(forKey: "collection.v1"), v1)
+            XCTAssertEqual(defaults.data(forKey: "collection.v2"), v2)
+            XCTAssertEqual(state.customPapers, [paper])
+        }
+    }
+
     func testConflictingRecipeAndLookIDsAreRemappedTogether() throws {
         var paper = CustomPaper(); paper.name = "Original"
         var settings = PaperSettings(); settings.textureID = paper.id

@@ -18,20 +18,31 @@ The canonical model and conversion are in [`CustomPaper.swift`](../Sources/Paper
 | `tintRed`, `tintGreen`, `tintBlue` | Texture tint channels |
 | `wash` | Tint wash strength |
 | `weave`, `blotch` | Weave and low-frequency texture contributions |
-| `engineVersion` | Rendering engine: legacy (1), spectral (2), or spectral-plus (3) |
+| `engineVersion` | Rendering engine: legacy (1), spectral (2), spectral-plus (3), or spectral-fiber (4) |
 | `seed` | Deterministic rendering seed |
-| `fiberAngle`, `fiberStrength`, `surfaceRoughness` | Spectral-plus controls |
+| `fiberAngle`, `fiberStrength`, `surfaceRoughness` | Fiber controls for versions 3 and 4 |
 | `darkGrainStrength`, `lightGrainStrength` | Optional grain-strength overrides |
+| `darkColor`, `lightColor` | Optional RGB colors for dark and light flecks |
+| `baseOctaves` | Up to six grain layers with cell size and positive weight |
+| `weavePeriod`, `darkPaper` | Optional weave spacing and light or dark classification |
 
 Older recipes can omit newer fields. The decoder supplies compatibility defaults and derives a deterministic legacy seed from the original identity when needed. The renderer clamps rendering parameters; Paper rejects nonfinite numeric values and unsupported/incomplete data. Names are stripped of control characters and surrounding whitespace, must remain readable, and are limited to 80 characters.
 
-Paper exposes import/removal controls, not a recipe editor or online gallery.
+Paper keeps the original engine for each imported recipe. An older legacy paper may change appearance once because the renderer now uses its saved seed instead of its local ID. Importing the same file again reproduces its grain.
+
+Deckle 2.0 uses the fourth engine for built-ins and new papers. It draws tapered strands along the chosen angle and gives each built-in its own seed. A saved look that references a built-in follows that change. The Museum Studies below stay on version 3.
 
 ## Library backups
 
 **Export library…** produces a versioned JSON backup of custom recipes, favorites and up to eight saved looks. **Import library…** merges that snapshot with the current collection. It remaps conflicting recipe/look IDs together and does not duplicate unchanged reimports. Invalid or over-capacity merges make no changes.
 
 A backup has the same 1 MiB size limit. It does not include the selected city, app rules, display identities, desk profiles, shortcut bindings, or every other setting. See [`PaperArchive.swift`](../Sources/Paper/PaperArchive.swift) and its tests for the exact merge behavior.
+
+### Moving between versions
+
+Export a library backup before switching versions. Paper writes version 1 backups for compatible collections. A v4 recipe or one of the new color, octave, weave period or classification fields requires a version 2 backup. This build reads both.
+
+Paper 1.0.5 can still open the local library as it stood before the first incompatible save. It cannot see newer additions. Opening the newer build again returns to its separate library. Export any edits made in the older build and import that backup into the newer one to bring those edits across. Settings such as selected texture and app assignments are shared across builds and may reset if an older version cannot find a referenced item.
 
 ## Credit
 

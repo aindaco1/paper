@@ -47,3 +47,11 @@ Version 0.2.0 implements those requested follow-ups: favorites, up to eight save
 Signing/notarization now uses the installed Developer ID identity and API credentials read directly from Apple Auth. The app and DMG have separate acceptance/stapling checks and receipts. No credentials are copied or hard-coded, no updater was added, and no public release is published by these scripts.
 
 The Platform pin advances to `6bb9854149203ee71445bf150c4ba86fac607d04` for `tools/macos-display` 0.1.0. This separate GPL-3.0 test fixture retains OwlSwitch's license and supports AppKit enumeration or an injected Qt enumerator. Paper's executable contains none of its test helpers/private APIs. The OwlSwitch adapter migration is kept in an isolated local branch. After earlier desktop focus interference, its final idle-desktop run passed all 18 native cases against the supplied app, with exact display restoration. Fixture smoke and oracle tests also passed; see `testing.md`. Physical hardware and public release qualification remain separate.
+
+## December 24, 2026 · Deckle 2.0 renderer
+
+Reviewed [Deckle 2.0](https://github.com/Kelvanic/deckle/releases/tag/v2.0.0) and [2.1](https://github.com/Kelvanic/deckle/releases/tag/v2.1.0). Paper pins the [2.0 source](https://github.com/Kelvanic/deckle/tree/ae6822d79dce694d368133f02bb862ad91b1d5f2/Sources/Deckle) for the [fiber engine, import fidelity and stable legacy seeds](https://github.com/Kelvanic/deckle/pull/53) and [smaller caches](https://github.com/Kelvanic/deckle/pull/56). The recipe model and conversion are identical in 2.1. The later preset file depends on Deckle’s localization code and its gallery optimizations do not apply to Paper’s single sample.
+
+The [source manifest](vendor-sources.json) records both unchanged files and the PaperMill extraction. Paper keeps the AppKit overlay, its own visibility rules, the Record login adapter and shared Sparkle integration. The [fullscreen transition change](https://github.com/Kelvanic/deckle/pull/68) relies on private SkyLight functions and stays outside Paper. Check native transitions separately from settled window geometry.
+
+The 26 built-in IDs remain stable. Most patterns change, including Soft Wove. Existing versioned recipes keep their engine. See [backup compatibility](recipes.md#moving-between-versions) before downgrading.
