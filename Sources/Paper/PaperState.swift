@@ -22,7 +22,7 @@ enum PaperImportError: LocalizedError {
 
 enum RecipeImport {
     static func decode(_ data: Data) throws -> CustomPaper {
-        guard data.count <= 1_048_576 else { throw PaperImportError.tooLarge }
+        guard data.count <= BoundedJSONFile.maximumBytes else { throw PaperImportError.tooLarge }
         var paper: CustomPaper
         do { paper = try JSONDecoder().decode(CustomPaper.self, from: data) }
         catch is DecodingError { throw PaperImportError.invalidRecipe }
@@ -37,6 +37,15 @@ enum RecipeImport {
                        Double(paper.fiberAngle), Double(paper.fiberStrength), Double(paper.surfaceRoughness),
                        Double(paper.darkGrainStrength ?? 0), Double(paper.lightGrainStrength ?? 0)]
         guard numbers.allSatisfy(\.isFinite) else { throw PaperImportError.invalidRecipe }
+        for color in [paper.darkColor, paper.lightColor].compactMap({ $0 }) {
+            guard [color.red, color.green, color.blue].allSatisfy(\.isFinite) else { throw PaperImportError.invalidRecipe }
+        }
+        if let octaves = paper.baseOctaves {
+            // The renderer uses six octaves and normalizes their weights as Floats.
+            guard octaves.count <= 6, octaves.allSatisfy({
+                $0.weight.isFinite && $0.weight >= Double(Float.leastNormalMagnitude)
+            }) else { throw PaperImportError.invalidRecipe }
+        }
         paper.name = String(paper.name.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) })
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !paper.name.isEmpty else { throw PaperImportError.invalidName }
@@ -48,6 +57,14 @@ enum RecipeImport {
 /// A single typed settings store. Corrupt bytes are retained before defaults are used.
 struct PaperPersistence {
     let defaults: UserDefaults
+
+    // Freeze the last compatible library on the first v2 write. Never switch
+    // back after removal or a downgrade could overwrite the newer collection.
+    func collectionKey(for collection: PaperCollection? = nil) -> String {
+        collection?.requiresV2 == true || defaults.object(forKey: "collection.v2") != nil
+            ? "collection.v2" : "collection.v1"
+    }
+
     func load<T: Decodable>(_ type: T.Type, key: String) throws -> T? {
         guard let bytes = defaults.data(forKey: key) else { return nil }
         do { return try JSONDecoder().decode(type, from: bytes) }
@@ -120,8 +137,9 @@ final class PaperState: ObservableObject {
             errors.append("Settings could not be read. Paper is off until you enable it again.")
         }
         let collection: PaperCollection
+        let collectionKey = persistence.collectionKey()
         do {
-            if let saved = try persistence.load(PaperCollection.self, key: "collection.v1") {
+            if let saved = try persistence.load(PaperCollection.self, key: collectionKey) {
                 try PaperArchive.validate(saved)
                 collection = saved
             } else {
@@ -132,7 +150,7 @@ final class PaperState: ObservableObject {
             }
         } catch {
             collection = PaperCollection()
-            for key in ["collection.v1", "papers.v1", "library.v1"] {
+            for key in [collectionKey, "papers.v1", "library.v1"] {
                 if let bytes = defaults.data(forKey: key) { defaults.set(bytes, forKey: "\(key).corrupt.latest") }
             }
             errors.append("Your paper library could not be read.")
@@ -367,10 +385,12 @@ final class PaperState: ObservableObject {
                 selected = paper.id
             } catch { record(.importFailed); failures.append("\(url.lastPathComponent): \(error.localizedDescription)") }
         }
-        do {
-            try saveCollection(PaperCollection(papers: papers, library: library))
-            if let selected { try selectTexture(selected) }
-        } catch { failures.append(error.localizedDescription) }
+        if let selected {
+            do {
+                try saveCollection(PaperCollection(papers: papers, library: library))
+                try selectTexture(selected)
+            } catch { failures.append(error.localizedDescription) }
+        }
         if !failures.isEmpty { alert = PaperAlert(title: "Some papers could not be imported", message: failures.joined(separator: "\n\n")) }
     }
     func removeSelectedImport() {
@@ -409,7 +429,7 @@ final class PaperState: ObservableObject {
     }
     private func saveCollection(_ value: PaperCollection) throws {
         try PaperArchive.validate(value)
-        try persistence.save(value, key: "collection.v1")
+        try persistence.save(value, key: persistence.collectionKey(for: value))
         customPapers = value.papers
         library = value.library
         normalizeAutomaticLooks()

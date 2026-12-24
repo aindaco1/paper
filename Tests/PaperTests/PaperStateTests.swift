@@ -34,6 +34,21 @@ final class PaperStateTests: XCTestCase {
         XCTAssertNotEqual(a.id, b.id)
         XCTAssertEqual(a.seed, b.seed)
         XCTAssertEqual(a.engineVersion, .legacy)
+
+        func pixels(_ paper: CustomPaper, cached: Bool) throws -> Data {
+            let tile = TextureRenderer.tile(for: TexturePreset(custom: paper), cached: cached)
+            return try XCTUnwrap(tile.cgImage(forProposedRect: nil, context: nil, hints: nil)?.dataProvider?.data) as Data
+        }
+        let source = try JSONDecoder().decode(CustomPaper.self, from: data)
+        let expected = try pixels(source, cached: false)
+        TextureRenderer.resetCaches()
+        defer { TextureRenderer.resetCaches() }
+        for paper in [a, b] {
+            XCTAssertEqual(try pixels(paper, cached: false), expected)
+            XCTAssertEqual(try pixels(paper, cached: true), expected)
+        }
+        TextureRenderer.resetCaches()
+        XCTAssertEqual(try pixels(b, cached: true), expected)
     }
     func testMalformedLargeAndFutureRecipesAreRejected() {
         XCTAssertThrowsError(try RecipeImport.decode(Data("{}".utf8))) { error in

@@ -30,7 +30,7 @@ Paths without a directory in the table are under `Sources/Paper/`.
 
 ## Rendering and provenance
 
-Paper retains Deckle's pinned `TexturePreset.swift` and `TextureRenderer.swift` unchanged. `CustomPaper.swift` contains the model and conversion portion extracted from Deckle's `PaperMill.swift`. The renderer produces reusable tiles rather than a screen-sized image on every refresh. It supports legacy, spectral and spectral-plus recipe engines and bounded caches.
+Paper retains Deckle's pinned `TexturePreset.swift` and `TextureRenderer.swift` unchanged. `CustomPaper.swift` contains the model and conversion portion extracted from Deckle's `PaperMill.swift`. The renderer produces reusable tiles rather than a screen-sized image on every refresh. It supports legacy, spectral, spectral-plus and spectral-fiber recipes. The field, grain and composite caches each hold two entries, enough for a single look at two backing scales. Revisiting an evicted texture regenerates its tile.
 
 The built-in catalog comes directly from Deckle. Paper places its default Soft Wove first instead of maintaining a separate subset of texture IDs. Per-display overrides change effective intensity independently of the selected look.
 
@@ -46,7 +46,7 @@ App activation, display changes, sleep/wake and session changes feed narrow adap
 
 ## Local state and services
 
-Settings use the `xyz.dustwave.paper` preferences domain. The paper collection stores recipes and their library references together. Invalid or over-capacity library merges leave the existing collection unchanged; unreadable settings are retained for recovery and leave the overlay off.
+Settings use the `xyz.dustwave.paper` preferences domain. The paper collection stores recipes and their library references together. The first write requiring Deckle 2.0 data saves the entire collection to `collection.v2`, leaving the previous `collection.v1` or legacy keys available to older builds. Later writes stay on v2, even after removing the last v4 recipe. The new build reads v2 first. It never merges separate downgrade edits automatically. Exported archives choose the lowest compatible version based on their current contents. Invalid or over-capacity library merges leave the existing collection unchanged; unreadable settings are retained for recovery and leave the overlay off.
 
 Desk profiles, app assignments, shortcut bindings and other device-specific settings are local. Library exports include custom papers, favorites and saved looks, not every preference.
 

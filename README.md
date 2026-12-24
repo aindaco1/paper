@@ -10,7 +10,7 @@ Start with the [user guide](docs/user-guide.md) for everyday controls and troubl
 
 Paper includes all 26 textures in the pinned Deckle catalog, favorites, saved looks, intensity and grain controls, menu-bar snooze, per-display intensity, selected-app rules and exclusions, fixed-time or solar schedules, automatic day/night looks, library backup, native Shortcuts actions, battery/Low Power Mode pause, and Deckle-compatible JSON imports. The default toggle shortcut is **Shift–Option–Command–P**, editable in Settings. Launch at login is optional.
 
-**Soft Wove** is the default for new installations and appears first in the picker. All quiet-reading, material, tinted, dark and Spectral+ papers are available. Existing selections are preserved when updating; missing or removed imported selections fall back to Soft Wove. The catalog comes directly from the pinned Deckle source, without a separate list of selected IDs.
+**Soft Wove** is the default for new installations and appears first in the picker. All quiet-reading, material, tinted, dark and fiber papers are available. The Deckle 2.0 renderer keeps built-in IDs and names, so your selections and saved looks carry over. Most built-ins have a different grain pattern. Missing or removed selections fall back to Soft Wove. The catalog comes directly from the pinned Deckle source, without a separate list of selected IDs.
 
 Open Paper to show settings. Close the settings window to leave the effect running. Use its menu-bar icon for immediate actions: toggle, snooze, favorite textures, reading-strip on/off, presentation pause or quit. Settings contains configuration rather than duplicate action controls. Snoozing, excluded apps/displays, battery rules and schedules never override the master off switch.
 

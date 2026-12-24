@@ -1,25 +1,25 @@
 [
   {
     "path": "Sources/Paper/Vendor/Deckle/TexturePreset.swift",
-    "repository": "https://github.com/YellowFoxH4XOR/deckle",
-    "commit": "cb4eb09dc117bb046c3ca83b782c5a9ed53dfd91",
+    "repository": "https://github.com/Kelvanic/deckle",
+    "commit": "ae6822d79dce694d368133f02bb862ad91b1d5f2",
     "source": "Sources/Deckle/TexturePreset.swift",
-    "sha256": "a898dbdef05091dd671383a4191a9556e1f76e6a895a1ff6e4869f3ba5e999c8"
+    "sha256": "0ea378b239d571c14d8084afc86cf27d77e44269f0783b6ddaeecfd5182ac80f"
   },
   {
     "path": "Sources/Paper/Vendor/Deckle/TextureRenderer.swift",
-    "repository": "https://github.com/YellowFoxH4XOR/deckle",
-    "commit": "cb4eb09dc117bb046c3ca83b782c5a9ed53dfd91",
+    "repository": "https://github.com/Kelvanic/deckle",
+    "commit": "ae6822d79dce694d368133f02bb862ad91b1d5f2",
     "source": "Sources/Deckle/TextureRenderer.swift",
-    "sha256": "9c41e70f4204d3288116d16f112d2b265c5bc51618984f6de3f304cf6ac922aa"
+    "sha256": "2edee9114efcacf38a859f079d6610e1cef4a792cc8f3bf2c253c0a71e8dc13f"
   },
   {
     "path": "Sources/Paper/Vendor/Deckle/CustomPaper.swift",
-    "repository": "https://github.com/YellowFoxH4XOR/deckle",
-    "commit": "cb4eb09dc117bb046c3ca83b782c5a9ed53dfd91",
+    "repository": "https://github.com/Kelvanic/deckle",
+    "commit": "ae6822d79dce694d368133f02bb862ad91b1d5f2",
     "source": "Sources/Deckle/PaperMill.swift",
-    "extraction": "Prefix before the Paper Mill controller; model and TexturePreset conversion only.",
-    "sha256": "5355872e21aa0e2fa56992b882e5b50e339c8f845694d56d05ecdc300b405b2a"
+    "extraction": "Prefix before the Paper Mill controller, including CustomPaper, PaperRGB, PaperOctave and TexturePreset conversion.",
+    "sha256": "34626f69ed9959a43f1f8b2e2653e2ab28602aa1c7cd39e68b0fc8ff453678da"
   },
   {
     "path": "Sources/Paper/Vendor/Record/LaunchAtLoginController.swift",

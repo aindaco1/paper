@@ -4,19 +4,32 @@ import PaperCore
 struct PaperCollection: Codable {
     var papers: [CustomPaper] = []
     var library = PaperLibrary()
+
+    // Older builds reject engine 4 and silently drop the new fields on older engines.
+    var requiresV2: Bool {
+        papers.contains {
+            $0.engineVersion == .spectralFiber || $0.darkColor != nil || $0.lightColor != nil ||
+            $0.baseOctaves != nil || $0.weavePeriod != nil || $0.darkPaper != nil
+        }
+    }
 }
 
 struct PaperArchive: Codable {
     var format = "xyz.dustwave.paper.library"
-    var version = 1
+    var version: Int
     var collection: PaperCollection
+
+    init(collection: PaperCollection) {
+        self.collection = collection
+        version = collection.requiresV2 ? 2 : 1
+    }
 
     static func decode(_ data: Data) throws -> PaperArchive {
         guard data.count <= BoundedJSONFile.maximumBytes else { throw PaperImportError.tooLarge }
         let archive: PaperArchive
         do { archive = try JSONDecoder().decode(Self.self, from: data) }
         catch { throw ArchiveError.invalid }
-        guard archive.format == "xyz.dustwave.paper.library", archive.version == 1 else { throw ArchiveError.version }
+        guard archive.format == "xyz.dustwave.paper.library", (1...2).contains(archive.version) else { throw ArchiveError.version }
         try validate(archive.collection)
         return archive
     }
