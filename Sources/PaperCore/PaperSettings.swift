@@ -78,6 +78,7 @@ public struct PaperSettings: Codable, Equatable {
     public var textureID = Self.defaultTextureID
     public var intensity = 0.22
     public var grainScale = 1.0
+    public static let grainStrengthRange = 0.25...2.0
     public var grainStrength = 1.0
     public var pauseOnBattery = false
     public var pauseOnLowPower = false
@@ -145,7 +146,8 @@ public struct PaperSettings: Codable, Equatable {
     public mutating func normalize() {
         intensity = intensity.isFinite ? min(0.45, max(0.05, intensity)) : 0.22
         grainScale = [0.5, 1, 2].contains(grainScale) ? grainScale : 1
-        grainStrength = grainStrength.isFinite ? min(2, max(0.25, grainStrength)) : 1
+        let range = Self.grainStrengthRange
+        grainStrength = grainStrength.isFinite ? min(range.upperBound, max(range.lowerBound, grainStrength)) : 1
         displayIntensities = displayIntensities.filter { $0.value.isFinite }.mapValues { min(0.45, max(0.05, $0)) }
         textureIntensities = textureIntensities.filter { $0.value.isFinite }.mapValues { min(0.45, max(0.05, $0)) }
         lowBatteryThreshold = lowBatteryThreshold.map { min(100, max(1, $0)) }

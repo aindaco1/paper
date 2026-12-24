@@ -48,20 +48,16 @@ struct PaperView: View {
                     }
                     TextureSample(preset: state.texture, adjustments: state.adjustments, intensity: state.appearance.intensity)
                         .frame(height: 92)
-                    HStack {
-                        Slider(value: Binding(get: { state.appearance.intensity }, set: { state.settings.intensity = $0 }), in: 0.05...0.45, step: 0.01) {
-                            Text("Intensity")
-                        }.accessibilityValue(state.intensityDescription)
-                            .accessibilityIdentifier("paper.intensity")
-                        Text(state.intensityDescription)
-                            .monospacedDigit().frame(width: 38).accessibilityHidden(true)
-                    }
-                    .disabled(state.activeLook != nil)
-                    Picker("Grain", selection: Binding(get: { state.appearance.grainScale }, set: { state.settings.grainScale = $0 })) {
+                    PercentageSlider(title: "Intensity", value: appearanceBinding(\.intensity), identifier: "paper.intensity")
+                        .disabled(state.activeLook != nil)
+                    Picker("Grain size", selection: appearanceBinding(\.grainScale)) {
                         Text("Fine").tag(0.5)
                         Text("Natural").tag(1.0)
                         Text("Coarse").tag(2.0)
                     }.pickerStyle(.segmented).disabled(state.activeLook != nil)
+                    PercentageSlider(title: "Grain strength", value: appearanceBinding(\.grainStrength),
+                                     identifier: "paper.grainStrength", range: PaperSettings.grainStrengthRange, step: 0.05)
+                        .disabled(state.activeLook != nil || !state.texture.hasGrain)
                     HStack {
                         Button("Import paper…", action: importPaper).disabled(choosingFile)
                         Spacer()
@@ -114,14 +110,10 @@ struct PaperView: View {
                             set: { enabled in state.settings.displayIntensities[display.id] = enabled ? state.appearance.intensity : nil }))
                             .font(.caption)
                         if state.settings.displayIntensities[display.id] != nil {
-                            HStack {
-                                Slider(value: Binding(get: { state.settings.intensity(for: display.id) },
-                                    set: { state.settings.displayIntensities[display.id] = $0 }), in: 0.05...0.45, step: 0.01) {
-                                        Text("\(display.name) intensity")
-                                    }
-                                Text(state.settings.intensity(for: display.id).formatted(.percent.precision(.fractionLength(0))))
-                                    .monospacedDigit().frame(width: 38)
-                            }
+                            PercentageSlider(title: "\(display.name) intensity", value: Binding(
+                                get: { state.settings.intensity(for: display.id) },
+                                set: { state.settings.displayIntensities[display.id] = $0 }),
+                                identifier: "paper.displayIntensity")
                         }
                     }
                 }
@@ -212,6 +204,10 @@ struct PaperView: View {
         }
     }
 
+    private func appearanceBinding(_ key: WritableKeyPath<PaperSettings, Double>) -> Binding<Double> {
+        Binding(get: { state.appearance[keyPath: key] }, set: { state.settings[keyPath: key] = $0 })
+    }
+
     private func timeBinding(start: Bool) -> Binding<Date> {
         Binding(get: {
             let minute = start ? state.settings.schedule.startMinute : state.settings.schedule.endMinute
@@ -285,19 +281,43 @@ struct PaperView: View {
     }
 }
 
+struct PercentageSlider: View {
+    let title: LocalizedStringKey
+    @Binding var value: Double
+    let identifier: String
+    var range = 0.05...0.45
+    var step = 0.01
+
+    var percentage: String { value.formatted(.percent.precision(.fractionLength(0))) }
+
+    var body: some View {
+        HStack {
+            Slider(value: $value, in: range, step: step) { Text(title) }
+                .accessibilityValue(percentage)
+                .accessibilityIdentifier(identifier)
+            Text(percentage).monospacedDigit().frame(minWidth: 44, alignment: .trailing).accessibilityHidden(true)
+        }
+    }
+}
+
+extension TexturePreset {
+    var hasGrain: Bool { darkStrength > 0 || lightStrength > 0 }
+}
+
 /// Rendering is keyed and kept out of body evaluation, as highlighted by Deckle PR #49.
 struct TextureSample: View {
     let preset: TexturePreset
     let adjustments: TextureRenderer.GrainAdjustments
     let intensity: Double
+    @Environment(\.displayScale) private var displayScale
     @State private var tile: NSImage?
     var body: some View {
         ZStack(alignment: .leading) {
-            Color.white
+            Color(white: preset.isDark ? 0.12 : 1)
             VStack(alignment: .leading, spacing: 7) {
                 Text("A little room to think.").font(.system(size: 20, design: .serif))
                 Text("Keep the words clear and the background quiet.").font(.system(size: 12))
-            }.foregroundStyle(Color(white: 0.18)).padding(16)
+            }.foregroundStyle(Color(white: preset.isDark ? 0.94 : 0.18)).padding(16)
             if let tile {
                 Image(nsImage: tile).resizable(resizingMode: .tile).opacity(intensity)
             }
@@ -306,8 +326,8 @@ struct TextureSample: View {
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(.black.opacity(0.08)))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(preset.name) texture preview")
-        .task(id: preset.cacheSignature + adjustments.cacheKey) {
-            tile = TextureRenderer.compositeTile(for: preset, adjustments: adjustments, backingScale: 2)
+        .task(id: preset.cacheSignature + adjustments.cacheKey + "@\(displayScale)") {
+            tile = TextureRenderer.compositeTile(for: preset, adjustments: adjustments, backingScale: displayScale)
         }
     }
 }

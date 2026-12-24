@@ -36,7 +36,7 @@ struct PaperArchive: Codable {
                   look.name.count <= 60, look.name.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) }),
                   look.intensity.isFinite, (0.05...0.45).contains(look.intensity),
                   [0.5, 1, 2].contains(look.grainScale), look.grainStrength.isFinite,
-                  (0.25...2).contains(look.grainStrength) else { throw ArchiveError.invalid }
+                  PaperSettings.grainStrengthRange.contains(look.grainStrength) else { throw ArchiveError.invalid }
         }
     }
     func encoded() throws -> Data {

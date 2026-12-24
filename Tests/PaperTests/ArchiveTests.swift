@@ -12,7 +12,8 @@ import Darwin
     }
     func testBackupRoundTripIsIdempotentAndPreservesVisibilitySettings() throws {
         try state { source, _ in
-            source.toggleFavorite(); try source.saveLook(name:"Reading")
+            source.settings.grainStrength = 1.5
+            source.toggleFavorite(); let saved = try source.saveLook(name:"Reading")
             let data = try source.exportLibrary()
             try state { target, defaults in
                 target.settings.enabled = false; target.settings.appRuleMode = .only
@@ -20,7 +21,11 @@ import Darwin
                 XCTAssertEqual(target.library.looks.count,1)
                 XCTAssertEqual(target.library.favorites,["classic-matte"])
                 XCTAssertFalse(target.settings.enabled); XCTAssertEqual(target.settings.appRuleMode,.only)
-                XCTAssertEqual(PaperState(defaults:defaults).library,target.library)
+                let restored = PaperState(defaults: defaults)
+                XCTAssertEqual(restored.library, target.library)
+                try restored.applyLook(saved)
+                XCTAssertEqual(restored.adjustments.strength, 1.5)
+                XCTAssertFalse(restored.settings.enabled)
                 XCTAssertNotNil(defaults.data(forKey:"collection.v1"))
             }
         }
