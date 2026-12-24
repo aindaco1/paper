@@ -109,12 +109,26 @@ final class PaperStateTests: XCTestCase {
             XCTAssertEqual(restarted.pauseReason, .disabled)
         }
     }
-    func testIntensityAccessibilityDescriptionMatchesRoundedDisplay() {
-        withDefaults { defaults in
+    func testSliderPercentageRoundsForDisplayAndAccessibility() {
+        for (value, expected) in [(0.29, "29"), (1.5, "150"), (2.0, "200")] {
+            let slider = PercentageSlider(title: "Test", value: .constant(value), identifier: "test")
+            XCTAssertEqual(slider.percentage, value.formatted(.percent.precision(.fractionLength(0))))
+            XCTAssertTrue(slider.percentage.contains(expected))
+        }
+    }
+    func testGrainStrengthPreservesIntensityAndSurvivesGrainFreeSelection() throws {
+        try withDefaults { defaults in
             let state = PaperState(defaults: defaults)
-            state.settings.intensity = 0.29
-            XCTAssertEqual(state.intensityDescription, 0.29.formatted(.percent.precision(.fractionLength(0))))
-            XCTAssertTrue(state.intensityDescription.contains("29"))
+            XCTAssertEqual(state.adjustments, .none)
+            state.settings.grainStrength = 1.5
+            try state.selectTexture("clear-veil")
+            XCTAssertFalse(state.texture.hasGrain)
+            try state.selectTexture("classic-matte")
+            XCTAssertTrue(state.texture.hasGrain)
+            XCTAssertEqual(state.appearance.intensity, 0.22)
+            XCTAssertEqual(PaperState(defaults: defaults).adjustments.strength, 1.5)
+            XCTAssertTrue(TexturePreset(custom: CustomPaper(darkGrainStrength: 0, lightGrainStrength: 0.2)).hasGrain)
+            XCTAssertFalse(TexturePreset(custom: CustomPaper(darkGrainStrength: 0, lightGrainStrength: 0)).hasGrain)
         }
     }
     func testMuseumStudiesImportTogetherAndSurviveRestart() throws {

@@ -29,7 +29,9 @@ final class WorkflowStateTests: XCTestCase {
     }
     func testAppLookWinsOverSystemLookButNeverBypassesExclusion() throws {
         try withState { state, _ in
+            state.settings.grainStrength = 0.25
             let light = try state.saveLook(name: "Light")
+            state.settings.grainStrength = 2
             try state.selectTexture("quiet-gray")
             let dark = try state.saveLook(name: "Dark")
             state.settings.automaticLooks.enabled = true
@@ -37,9 +39,12 @@ final class WorkflowStateTests: XCTestCase {
             state.settings.automaticLooks.dayLookID = light; state.settings.automaticLooks.nightLookID = dark
             state.darkAppearance = true
             XCTAssertEqual(state.texture.id, "quiet-gray")
+            XCTAssertEqual(state.adjustments.strength, 2)
             state.settings.appLooks["example.reader"] = light
             state.settings.appLooksEnabled = true; state.frontmostBundleID = "example.reader"
             XCTAssertEqual(state.texture.id, "classic-matte")
+            XCTAssertEqual(state.adjustments.strength, 0.25)
+            XCTAssertEqual(state.settings.grainStrength, 2)
             state.settings.excludedApps = [.init(bundleID: "example.reader", name: "Reader")]
             XCTAssertEqual(state.pauseReason, .applicationExcluded)
             state.removeLook(light)

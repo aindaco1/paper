@@ -40,9 +40,11 @@ Open **Your paper** in Settings and choose a **Texture**. Soft Wove is the start
 
 **Intensity** controls how much paper you see. Lower it for a faint surface, or raise it for a more noticeable effect. The range is 5–45%; you don't have to fill the slider to get your money's worth. When you return to a texture, Paper remembers the intensity you last used for it.
 
-**Grain** changes the size of the texture's detail. Choose **Fine** for smaller detail, **Natural** for its original scale, or **Coarse** for larger detail. This doesn't change your Mac's display resolution or the size of your text.
+**Grain size** changes the size of the texture's detail. Choose **Fine** for smaller detail, **Natural** for its original scale, or **Coarse** for larger detail. This doesn't change your Mac's display resolution or the size of your text.
 
-If Intensity and Grain are unavailable, an automatic or app-specific saved look is currently supplying those settings. Select a texture or apply a saved look manually to leave automatic switching and adjust it yourself.
+**Grain strength** changes how visible the flecks are while leaving the tint alone. Start at 100%. Try 50% for a quieter page or 150% to bring out the grain. The range is 25–200%. Clear Veil and other grain-free papers disable this slider and keep your setting for the next texture. Saved looks remember both grain controls.
+
+If Intensity and the grain controls are unavailable, an automatic or app-specific saved look is currently supplying those settings. Select a texture or apply a saved look manually to leave automatic switching and adjust it yourself.
 
 ## Favorites and saved looks
 

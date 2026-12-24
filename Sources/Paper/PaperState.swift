@@ -196,7 +196,6 @@ final class PaperState: ObservableObject {
     var adjustments: TextureRenderer.GrainAdjustments {
         .init(scale: appearance.grainScale, strength: appearance.grainStrength)
     }
-    var intensityDescription: String { appearance.intensity.formatted(.percent.precision(.fractionLength(0))) }
     var pauseReason: PauseReason? { reason(for: nil) }
     var status: String {
         switch pauseReason {
